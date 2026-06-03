@@ -1,0 +1,127 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply antialiased;
+  }
+  body {
+    @apply bg-background text-on-surface font-sans selection:bg-primary selection:text-on-primary;
+    margin: 0;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+  #root {
+    min-height: 100dvh;
+  }
+}
+
+@layer components {
+  .label-caps {
+    @apply font-mono text-label-caps uppercase tracking-widest;
+  }
+  .data-mono {
+    @apply font-mono text-data-mono;
+  }
+  .panel-card {
+    @apply bg-surface-container border border-outline-variant rounded-panel;
+  }
+  .panel-card-low {
+    @apply bg-surface-container-low border border-outline-variant rounded-panel;
+  }
+  .glass-panel {
+    background: rgba(15, 22, 41, 0.85);
+    backdrop-filter: blur(8px);
+    border-left: 1px solid #434655;
+  }
+  .grid-overlay {
+    background-image: radial-gradient(circle, #1e293b 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .btn-primary {
+    @apply min-h-touch h-[52px] px-6 font-mono text-label-caps uppercase
+      bg-primary-container text-on-primary-container border border-primary/30
+      hover:brightness-110 active:scale-[0.97] transition-all rounded-tactical;
+  }
+  .btn-danger {
+    @apply min-h-touch h-[52px] px-6 font-mono text-label-caps uppercase
+      bg-secondary-container text-white hover:brightness-110 active:scale-[0.97]
+      transition-all rounded-tactical;
+  }
+  .btn-ghost {
+    @apply min-h-touch h-[52px] px-4 font-mono text-label-caps uppercase
+      bg-surface-container-high text-on-surface-variant border border-outline-variant
+      hover:border-primary/50 hover:text-primary transition-all rounded-tactical;
+  }
+  .chip-filter {
+    @apply flex-shrink-0 px-4 py-2.5 min-h-touch rounded-tactical font-mono text-xs font-bold uppercase
+      border transition-all;
+  }
+  .chip-filter-active {
+    @apply bg-primary-container text-on-primary-container border-primary;
+  }
+  .chip-filter-inactive {
+    @apply bg-surface-container text-on-surface-variant border-outline-variant
+      hover:border-primary/40;
+  }
+}
+
+@keyframes sonar-pulse {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+
+.sonar-effect {
+  position: relative;
+}
+.sonar-effect::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: sonar-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes warning-glow {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(255, 180, 171, 0.2), inset 0 0 5px rgba(255, 180, 171, 0.1);
+    border-color: rgba(255, 180, 171, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 15px rgba(255, 180, 171, 0.4), inset 0 0 10px rgba(255, 180, 171, 0.2);
+    border-color: rgba(255, 180, 171, 1);
+  }
+}
+
+.animate-warning-glow {
+  animation: warning-glow 2s ease-in-out infinite;
+}
+
+@keyframes marker-glow {
+  0%, 100% { filter: drop-shadow(0 0 2px currentColor); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 8px currentColor); transform: scale(1.1); }
+}
+
+.animate-marker-glow {
+  animation: marker-glow 3s ease-in-out infinite;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 4px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #434655;
+  border-radius: 2px;
+}
+
+button:active,
+.nav-item:active {
+  transform: scale(0.97);
+}

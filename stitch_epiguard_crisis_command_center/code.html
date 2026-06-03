@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="fr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>EpiGuard War Room Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                "tertiary": "#ffb95f",
+                "surface-bright": "#2f3a4c",
+                "surface-tint": "#b4c5ff",
+                "primary-fixed": "#dbe1ff",
+                "secondary-container": "#a40217",
+                "tertiary-fixed-dim": "#ffb95f",
+                "on-error": "#690005",
+                "inverse-on-surface": "#263143",
+                "inverse-primary": "#0053db",
+                "surface-container-lowest": "#040e1f",
+                "error-container": "#93000a",
+                "background": "#081425",
+                "on-tertiary-fixed-variant": "#653e00",
+                "error": "#ffb4ab",
+                "on-primary-container": "#eeefff",
+                "surface-container-highest": "#2a3548",
+                "surface-container-low": "#111c2d",
+                "on-secondary-fixed": "#410004",
+                "on-tertiary-container": "#ffeedd",
+                "surface": "#081425",
+                "on-surface": "#d8e3fb",
+                "surface-container": "#152031",
+                "on-secondary-fixed-variant": "#930013",
+                "outline-variant": "#434655",
+                "inverse-surface": "#d8e3fb",
+                "on-background": "#d8e3fb",
+                "secondary-fixed-dim": "#ffb3ad",
+                "outline": "#8d90a0",
+                "on-secondary": "#68000a",
+                "surface-dim": "#081425",
+                "on-primary-fixed-variant": "#003ea8",
+                "primary-fixed-dim": "#b4c5ff",
+                "secondary": "#ffb3ad",
+                "on-surface-variant": "#c3c6d7",
+                "surface-variant": "#2a3548",
+                "primary": "#b4c5ff",
+                "surface-container-high": "#1f2a3c"
+              },
+              "borderRadius": {
+                "DEFAULT": "0.125rem",
+                "lg": "0.25rem",
+                "xl": "0.5rem",
+                "full": "0.75rem"
+              },
+              "spacing": {
+                "xs": "8px",
+                "xl": "64px",
+                "lg": "40px",
+                "base": "4px",
+                "gutter": "20px",
+                "margin-mobile": "16px",
+                "margin-desktop": "32px",
+                "sm": "16px",
+                "md": "24px"
+              },
+              "fontFamily": {
+                "display-lg": ["Space Grotesk"],
+                "label-caps": ["JetBrains Mono"],
+                "body-lg": ["Inter"],
+                "headline-md": ["Space Grotesk"],
+                "headline-lg": ["Space Grotesk"],
+                "body-md": ["Inter"],
+                "data-mono": ["JetBrains Mono"],
+                "headline-lg-mobile": ["Space Grotesk"]
+              },
+              "fontSize": {
+                "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.1em", "fontWeight": "700"}],
+                "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                "headline-lg": ["32px", {"lineHeight": "40px", "fontWeight": "600"}],
+                "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                "data-mono": ["14px", {"lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+                "headline-lg-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "600"}]
+              }
+            }
+          }
+        }
+    </script>
+<style>
+        @keyframes sonar-pulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+        .sonar-effect { position: relative; }
+        .sonar-effect::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: currentColor;
+            animation: sonar-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes warning-glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(239, 68, 68, 0.2), inset 0 0 5px rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.5); }
+            50% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.4), inset 0 0 10px rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 1); }
+        }
+        .animate-warning-glow { animation: warning-glow 2s ease-in-out infinite; }
+
+        @keyframes marker-glow {
+            0%, 100% { filter: drop-shadow(0 0 2px currentColor); transform: scale(1); }
+            50% { filter: drop-shadow(0 0 8px currentColor); transform: scale(1.1); }
+        }
+        .animate-marker-glow { animation: marker-glow 3s ease-in-out infinite; }
+
+        .grid-overlay {
+            background-image: radial-gradient(circle, #1E293B 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .glass-panel {
+            background: rgba(15, 22, 41, 0.85);
+            backdrop-filter: blur(8px);
+            border-left: 1px solid #1E293B;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #434655; border-radius: 2px; }
+
+        button, .nav-item { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        button:active, .nav-item:active { transform: scale(0.97); }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md overflow-hidden selection:bg-primary selection:text-on-primary">
+<!-- Sidebar Navigation -->
+<aside class="fixed left-0 top-0 h-full w-64 z-40 flex flex-col bg-surface-container border-r border-outline-variant">
+<div class="p-6">
+<h1 class="font-display-lg text-display-lg text-primary tracking-tighter uppercase">EpiGuard</h1>
+<p class="font-label-caps text-label-caps text-on-surface-variant mt-2">Central Africa Hub</p>
+</div>
+<nav class="flex-1 px-4 py-6 space-y-2">
+<div class="nav-item bg-primary-container text-on-primary-container border-l-4 border-primary flex items-center gap-4 min-h-[52px] px-4 cursor-pointer">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span class="font-label-caps text-label-caps">Dashboard</span>
+</div>
+<div class="nav-item text-on-surface-variant hover:bg-surface-container-high transition-all flex items-center gap-4 min-h-[52px] px-4 cursor-pointer">
+<span class="material-symbols-outlined">chat</span>
+<span class="font-label-caps text-label-caps">Chat</span>
+</div>
+<div class="nav-item text-on-surface-variant hover:bg-surface-container-high transition-all flex items-center gap-4 min-h-[52px] px-4 cursor-pointer">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="font-label-caps text-label-caps">Stocks</span>
+</div>
+<div class="nav-item text-on-surface-variant hover:bg-surface-container-high transition-all flex items-center gap-4 min-h-[52px] px-4 cursor-pointer">
+<span class="material-symbols-outlined">warning</span>
+<span class="font-label-caps text-label-caps">Alertes</span>
+</div>
+</nav>
+<div class="p-4 mt-auto border-t border-outline-variant">
+<button class="w-full h-[52px] min-h-[52px] bg-secondary-container text-white font-label-caps text-label-caps hover:brightness-110 active:scale-95 transition-all">
+                DÉPLOYER L'UNITÉ
+            </button>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="ml-64 flex flex-col h-screen relative overflow-hidden">
+<!-- Top Navigation -->
+<header class="flex justify-between items-center px-margin-desktop h-20 w-full z-50 bg-surface border-b border-outline-variant">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-primary text-3xl">terminal</span>
+<h2 class="font-headline-md text-headline-md text-primary">Command Center</h2>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-2 bg-surface-container-low px-4 py-2 rounded">
+<span class="w-2 h-2 rounded-full bg-green-500 sonar-effect"></span>
+<span class="font-data-mono text-data-mono text-on-surface-variant uppercase">Système Nominal</span>
+</div>
+<div class="flex gap-4">
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary cursor-pointer transition-colors">sensors</span>
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary cursor-pointer transition-colors">schedule</span>
+<div class="w-10 h-10 bg-surface-container-highest rounded-full flex items-center justify-center border border-outline overflow-hidden active:scale-95 transition-transform cursor-pointer">
+<span class="material-symbols-outlined text-on-surface">person</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Dynamic Grid Layout -->
+<div class="flex-1 flex overflow-hidden">
+<!-- Left: War Map Section (65%) -->
+<section class="w-[65%] h-full relative border-r border-outline-variant overflow-hidden">
+<!-- Map Placeholder -->
+<div class="absolute inset-0 bg-surface-container-lowest grid-overlay">
+<img class="w-full h-full object-cover opacity-40 grayscale" data-alt="A dark tactical topographic map of Brazzaville, Congo, featuring glowing neon overlays." data-location="Brazzaville, Congo" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBQu4xNvm1fg83qrrQ_sCvqbaj9Ekeyrk_R8tRsnLNguktR5jfQk-tN50itB0MbqPaAKFosB7w2C0oP4xQkGuUuP3Q1uAwUR413DQQaZRL39Zbk2b5pXkYJlSy3rPd5KPWjSITIjpe8_6PFjxjnTsrix-c3Sg5b05NyrkcpTDdiUBsfbO0cAjRgm8ct-wYRivqT2wvSOPB3F40YgPFhoYUeMD62uTSsKlZpSqsWs1wfx8hLoLXMH-NsSvkljOxfmTTLw2VCb3apu0Q"/>
+</div>
+<!-- Tactical Overlays -->
+<div class="absolute inset-0 pointer-events-none">
+<!-- Red markers (Patients) -->
+<div class="absolute top-1/4 left-1/3 w-3 h-3 bg-error rounded-full shadow-[0_0_12px_#ffb4ab] animate-marker-glow text-error"></div>
+<div class="absolute top-1/2 left-1/2 w-4 h-4 bg-error rounded-full shadow-[0_0_15px_#ffb4ab] animate-marker-glow text-error"></div>
+<div class="absolute bottom-1/3 left-1/4 w-3 h-3 bg-error rounded-full shadow-[0_0_12px_#ffb4ab] animate-marker-glow text-error"></div>
+<!-- Orange markers (Contacts) -->
+<div class="absolute top-1/3 right-1/4 w-2 h-2 bg-tertiary rounded-full shadow-[0_0_8px_#ffb95f] animate-marker-glow text-tertiary"></div>
+<div class="absolute bottom-1/4 right-1/3 w-2 h-2 bg-tertiary rounded-full shadow-[0_0_8px_#ffb95f] animate-marker-glow text-tertiary"></div>
+</div>
+<!-- Floating Map Controls -->
+<div class="absolute top-6 left-6 flex flex-col gap-2">
+<button class="w-10 h-[52px] min-h-[52px] bg-surface-container hover:bg-surface-container-high border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-on-surface-variant">add</span>
+</button>
+<button class="w-10 h-[52px] min-h-[52px] bg-surface-container hover:bg-surface-container-high border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-on-surface-variant">remove</span>
+</button>
+</div>
+<div class="absolute bottom-6 left-6 bg-surface-container/90 border border-outline-variant p-4">
+<p class="font-label-caps text-label-caps text-on-surface-variant mb-3">LÉGENDE TACTIQUE</p>
+<div class="space-y-2">
+<div class="flex items-center gap-3">
+<span class="w-3 h-3 bg-error rounded-full"></span>
+<span class="font-data-mono text-data-mono text-on-surface">Confirmé</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="w-3 h-3 bg-tertiary rounded-full"></span>
+<span class="font-data-mono text-data-mono text-on-surface">Contact</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Right: Agent Activity (35%) -->
+<section class="w-[35%] flex flex-col h-full glass-panel">
+<div class="p-6 border-b border-outline-variant flex justify-between items-center">
+<h3 class="font-label-caps text-label-caps text-primary tracking-widest">AGENT ACTIVITY</h3>
+<div class="flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-green-500 sonar-effect"></div>
+<span class="font-data-mono text-xs text-green-500">LIVE FEED</span>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-4" id="agent-feed">
+<!-- Agent Rows -->
+<div class="flex gap-4 p-4 bg-surface-container-low border border-outline-variant group hover:border-primary/50 transition-colors">
+<div class="w-12 h-12 flex-shrink-0 bg-error-container/20 border border-error/30 flex items-center justify-center">
+<span class="material-symbols-outlined text-error">medical_services</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between mb-1">
+<span class="font-label-caps text-[10px] text-error">TRIAGEBOT</span>
+<span class="font-data-mono text-[10px] text-on-surface-variant">14:02:44</span>
+</div>
+<p class="text-sm font-body-md text-on-surface">3 nouveaux patients critiques identifiés — Zone B.</p>
+</div>
+</div>
+<div class="flex gap-4 p-4 bg-surface-container-low border border-outline-variant group">
+<div class="w-12 h-12 flex-shrink-0 bg-primary-container/20 border border-primary/30 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">person_search</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between mb-1">
+<span class="font-label-caps text-[10px] text-green-500">CONTACTTRACERBOT</span>
+<span class="font-data-mono text-[10px] text-on-surface-variant">14:01:22</span>
+</div>
+<p class="text-sm font-body-md text-on-surface">12 contacts tracés via géolocalisation.</p>
+</div>
+</div>
+<div class="flex gap-4 p-4 bg-surface-container-low border border-outline-variant group">
+<div class="w-12 h-12 flex-shrink-0 bg-tertiary-container/20 border border-tertiary/30 flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary">inventory_2</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between mb-1">
+<span class="font-label-caps text-[10px] text-tertiary">STOCKALERTBOT</span>
+<span class="font-data-mono text-[10px] text-on-surface-variant">13:58:05</span>
+</div>
+<p class="text-sm font-body-md text-on-surface">Niveau de gants (L) critique à l'Hôpital de Référence.</p>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Bottom Panel: Metrics & Projection -->
+<div class="h-[320px] bg-surface-container-low border-t border-outline-variant grid grid-cols-12 gap-0 overflow-hidden">
+<!-- Metrics Column (40%) -->
+<div class="col-span-5 p-6 border-r border-outline-variant grid grid-cols-2 gap-4">
+<!-- Metric 1 -->
+<div class="bg-surface-container border border-outline-variant p-4 flex flex-col justify-between">
+<p class="font-label-caps text-[10px] text-tertiary">PATIENTS ACTIFS</p>
+<div class="mt-2">
+<span class="font-display-lg text-4xl text-on-surface count-up" data-target="142">0</span>
+<span class="font-data-mono text-xs text-error block mt-1">+12% vs hier</span>
+</div>
+</div>
+<!-- Metric 2 -->
+<div class="bg-surface-container border border-outline-variant p-4 flex flex-col justify-between">
+<p class="font-label-caps text-[10px] text-blue-400">CONTACTS SUIVIS</p>
+<div class="mt-2">
+<span class="font-display-lg text-4xl text-on-surface count-up" data-target="892">0</span>
+<span class="font-data-mono text-xs text-green-500 block mt-1">98% complétion</span>
+</div>
+</div>
+<!-- Metric 3 -->
+<div class="bg-surface-container border border-outline-variant p-4 flex flex-col justify-between animate-warning-glow">
+<p class="font-label-caps text-[10px] text-error">STOCKS CRITIQUES</p>
+<div class="mt-2 flex items-baseline gap-2">
+<span class="font-display-lg text-4xl text-error count-up" data-target="7">0</span>
+<span class="font-data-mono text-xs text-error">ITEMS</span>
+</div>
+</div>
+<!-- Metric 4 -->
+<div class="bg-surface-container border border-outline-variant p-4 flex flex-col justify-between animate-warning-glow">
+<p class="font-label-caps text-[10px] text-error">ALERTES ACTIVES</p>
+<div class="mt-2 flex items-baseline gap-2">
+<span class="font-display-lg text-4xl text-error count-up" data-target="14">0</span>
+<span class="material-symbols-outlined text-error">warning</span>
+</div>
+</div>
+</div>
+<!-- Chart Column (60%) -->
+<div class="col-span-7 p-6 relative bg-surface-container-low">
+<div class="flex justify-between items-center mb-6">
+<h4 class="font-label-caps text-label-caps text-on-surface tracking-widest uppercase">PROJECTION ÉPIDÉMIQUE — 21 JOURS</h4>
+<div class="flex gap-6">
+<div class="flex items-center gap-2">
+<span class="w-4 h-0.5 border-t-2 border-dashed border-error"></span>
+<span class="font-data-mono text-[10px] text-on-surface-variant">Sans EpiGuard</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-4 h-0.5 border-t-2 border-green-500"></span>
+<span class="font-data-mono text-[10px] text-on-surface-variant">Avec EpiGuard</span>
+</div>
+</div>
+</div>
+<!-- Custom SVG Chart Visualization -->
+<div class="h-40 w-full relative">
+<svg class="w-full h-full overflow-visible" viewbox="0 0 1000 200">
+<path d="M 0 180 Q 250 160 500 130 Q 750 90 1000 40 L 1000 120 Q 750 160 500 170 Q 250 175 0 180 Z" fill="rgba(255, 255, 255, 0.05)"></path>
+<path d="M 0 180 Q 250 160 500 130 Q 750 90 1000 40" fill="none" stroke="#ffb4ab" stroke-dasharray="8 6" stroke-width="3"></path>
+<path d="M 0 180 Q 250 175 500 170 Q 750 160 1000 120" fill="none" stroke="#22c55e" stroke-width="3"></path>
+<line stroke="#1E293B" stroke-width="1" x1="0" x2="0" y1="0" y2="200"></line>
+<line stroke="#1E293B" stroke-width="1" x1="0" x2="1000" y1="200" y2="200"></line>
+</svg>
+<div class="absolute top-1/2 right-1/4 translate-x-12 translate-y-4">
+<span class="bg-surface-container-high border border-outline-variant px-3 py-1 font-data-mono text-[10px] text-on-surface-variant uppercase">
+                            Zone d'impact : 4.2k Vies sauvées
+                        </span>
+</div>
+</div>
+<div class="mt-4 flex justify-between font-data-mono text-[10px] text-outline">
+<span>J-0</span>
+<span>J+7</span>
+<span>J+14</span>
+<span>J+21 (PRÉVISION)</span>
+</div>
+</div>
+</div>
+</main>
+<script>
+        // Count up animation for metrics
+        document.addEventListener('DOMContentLoaded', () => {
+            const counters = document.querySelectorAll('.count-up');
+            
+            counters.forEach(counter => {
+                const target = parseInt(counter.getAttribute('data-target'));
+                const duration = 2000;
+                const startTime = performance.now();
+                
+                function update(currentTime) {
+                    const elapsed = currentTime - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    
+                    // Ease out cubic
+                    const easedProgress = 1 - Math.pow(1 - progress, 3);
+                    const currentVal = Math.floor(easedProgress * target);
+                    
+                    counter.innerText = currentVal;
+                    
+                    if (progress < 1) {
+                        requestAnimationFrame(update);
+                    } else {
+                        counter.innerText = target;
+                    }
+                }
+                
+                requestAnimationFrame(update);
+            });
+        });
+
+        // Simulating Live Feed Updates with entry animation
+        setInterval(() => {
+            const feed = document.getElementById('agent-feed');
+            const items = feed.querySelectorAll('div.flex');
+            const firstItem = items[0];
+            const clone = firstItem.cloneNode(true);
+            
+            const agents = [
+                { name: 'TRIAGEBOT', color: 'error', icon: 'medical_services' },
+                { name: 'REPORTBOT', color: 'blue-400', icon: 'bar_chart' },
+                { name: 'ORCHESTRATOR', color: 'purple-400', icon: 'psychology' }
+            ];
+            const agent = agents[Math.floor(Math.random() * agents.length)];
+            
+            const now = new Date();
+            clone.querySelector('.font-data-mono').innerText = now.toLocaleTimeString('fr-FR', { hour12: false });
+            clone.querySelector('.font-label-caps').innerText = agent.name;
+            clone.querySelector('.font-label-caps').className = `font-label-caps text-[10px] text-${agent.color}`;
+            clone.querySelector('.material-symbols-outlined').innerText = agent.icon;
+            clone.querySelector('.material-symbols-outlined').className = `material-symbols-outlined text-${agent.color}`;
+            
+            // Set initial state for "Framer Motion" style entry
+            clone.style.opacity = '0';
+            clone.style.transform = 'translateY(-16px)';
+            clone.style.transition = 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)';
+            
+            feed.prepend(clone);
+            
+            // Trigger animation
+            setTimeout(() => {
+                clone.style.opacity = '1';
+                clone.style.transform = 'translateY(0)';
+            }, 50);
+
+            if (feed.children.length > 8) {
+                feed.lastElementChild.remove();
+            }
+        }, 12000);
+    </script>
+</body></html>

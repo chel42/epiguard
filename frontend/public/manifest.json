@@ -1,0 +1,17 @@
+{
+  "name": "EpiGuard",
+  "short_name": "EpiGuard",
+  "description": "Salle de crise épidémique — Ebola / Mpox",
+  "theme_color": "#1a56db",
+  "background_color": "#ffffff",
+  "display": "standalone",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
