@@ -1,8 +1,9 @@
 export function formatRelativeTime(dateInput) {
   if (!dateInput) return ''
   const date = dateInput instanceof Date ? dateInput : new Date(dateInput)
+  if (Number.isNaN(date.getTime())) return ''
   const now = new Date()
-  const diffMs = now - date
+  const diffMs = now - date.getTime()
   const diffMin = Math.floor(diffMs / 60000)
   const diffH = Math.floor(diffMs / 3600000)
   const diffD = Math.floor(diffMs / 86400000)

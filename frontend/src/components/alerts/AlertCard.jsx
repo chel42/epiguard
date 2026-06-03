@@ -1,9 +1,12 @@
 import { motion } from 'framer-motion'
 import AlertBadge from './AlertBadge'
-import { formatRelativeTime } from '../../utils/format'
+import { normalizeAlertPriority } from '../../utils/alertPriority'
+import { useRelativeTime } from '../../hooks/useRelativeTime'
 
 export default function AlertCard({ alerte, onTraiter }) {
-  const urgent = (alerte.priorite || '').toUpperCase() === 'URGENTE'
+  const priorite = normalizeAlertPriority(alerte)
+  const urgent = priorite === 'URGENTE'
+  const timeLabel = useRelativeTime(alerte.date_alerte)
 
   return (
     <motion.article
@@ -14,15 +17,13 @@ export default function AlertCard({ alerte, onTraiter }) {
         urgent ? 'animate-warning-glow' : ''
       }`}
     >
-      <AlertBadge priorite={alerte.priorite} />
+      <AlertBadge alerte={alerte} />
       <div className="flex-1 min-w-0">
         <p className="text-sm text-on-surface leading-snug">{alerte.message}</p>
         <p className="data-mono text-xs text-on-surface-variant mt-1">
           {alerte.agent_source} • {alerte.destinataire}
         </p>
-        <p className="data-mono text-[10px] text-outline mt-1">
-          {formatRelativeTime(alerte.date_alerte)}
-        </p>
+        <p className="data-mono text-[10px] text-outline mt-1">{timeLabel}</p>
         {onTraiter && (
           <button
             type="button"

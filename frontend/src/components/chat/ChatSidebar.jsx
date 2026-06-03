@@ -1,5 +1,11 @@
 import { MessageSquare, Plus, Trash2, X } from 'lucide-react'
-import { formatRelativeTime } from '../../utils/format'
+import { useRelativeTime } from '../../hooks/useRelativeTime'
+
+function HistoryMeta({ updatedAt, hasMessages }) {
+  const label = useRelativeTime(updatedAt)
+  if (!hasMessages) return <>Pas encore de messages</>
+  return <>{label || 'Récent'}</>
+}
 
 export default function ChatSidebar({
   conversations,
@@ -54,9 +60,7 @@ export default function ChatSidebar({
                     <span className="chat-history-item-text">
                       <span className="chat-history-title">{conv.title}</span>
                       <span className="chat-history-meta">
-                        {hasMessages
-                          ? formatRelativeTime(conv.updatedAt)
-                          : 'Pas encore de messages'}
+                        <HistoryMeta updatedAt={conv.updatedAt} hasMessages={hasMessages} />
                       </span>
                     </span>
                   </button>

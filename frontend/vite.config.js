@@ -30,8 +30,11 @@ export default defineConfig({
           },
           {
             urlPattern: /^http:\/\/localhost:8000\/alertes/,
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'api-alertes' },
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'api-alertes',
+              networkTimeoutSeconds: 8,
+            },
           },
         ],
       },

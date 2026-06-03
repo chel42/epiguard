@@ -18,7 +18,7 @@ export const getDashboard = () => api.get('/dashboard')
 export const getPatients = () => api.get('/patients')
 export const getStocks = () => api.get('/stocks')
 export const getStocksCritiques = () => api.get('/stocks/critiques')
-export const getAlertes = () => api.get('/alertes')
+export const getAlertes = (params) => api.get('/alertes', { params })
 export const sendChat = (message, sessionId) =>
   api.post('/chat', { message, session_id: sessionId })
 export const triagePatient = (messages, sessionId) =>

@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import AgentBadge from './AgentBadge'
-import { formatRelativeTime } from '../../utils/format'
+import { useRelativeTime } from '../../hooks/useRelativeTime'
 
 function formatContent(text) {
   if (!text) return ''
@@ -11,7 +11,7 @@ function formatContent(text) {
 
 export default function ChatBubble({ message }) {
   const isUser = message.role === 'user'
-  const timeLabel = formatRelativeTime(message.timestamp)
+  const timeLabel = useRelativeTime(message.timestamp)
 
   if (isUser) {
     return (
@@ -24,9 +24,11 @@ export default function ChatBubble({ message }) {
         <div className="chat-bubble chat-bubble--user">
           <span className="chat-bubble-text">{message.content}</span>
         </div>
-        <time className="chat-message-time" dateTime={message.timestamp}>
-          {timeLabel}
-        </time>
+        {timeLabel && (
+          <time className="chat-message-time" dateTime={message.timestamp}>
+            {timeLabel}
+          </time>
+        )}
       </motion.div>
     )
   }
@@ -45,9 +47,11 @@ export default function ChatBubble({ message }) {
           dangerouslySetInnerHTML={{ __html: formatContent(message.content) }}
         />
       </div>
-      <time className="chat-message-time" dateTime={message.timestamp}>
-        {timeLabel}
-      </time>
+      {timeLabel && (
+        <time className="chat-message-time" dateTime={message.timestamp}>
+          {timeLabel}
+        </time>
+      )}
     </motion.div>
   )
 }

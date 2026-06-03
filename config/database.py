@@ -204,16 +204,32 @@ def traiter_alerte(id_alerte: str) -> bool:
 def get_alertes_actives() -> list[dict]:
     """Retourne toutes les alertes non traitées, triées par priorité."""
     try:
+        from config.alert_utils import normalize_priorite_alerte
+
         db = get_database()
         priorite_ordre = {"URGENTE": 0, "HAUTE": 1, "MOYENNE": 2, "BASSE": 3}
         alertes = list(db.alertes.find(
             {"statut": "non_traitee"},
             {"_id": 0},
         ))
-        alertes.sort(key=lambda a: priorite_ordre.get(a.get("priorite", ""), 99))
-        return alertes
+        seen = set()
+        deduped = []
+        for a in alertes:
+            a["priorite"] = normalize_priorite_alerte(a)
+            key = (a.get("type"), a.get("message"), a.get("priorite"))
+            if key in seen:
+                continue
+            seen.add(key)
+            deduped.append(a)
+        deduped.sort(key=lambda a: priorite_ordre.get(a.get("priorite", ""), 99))
+        return deduped
     except PyMongoError as e:
         raise RuntimeError(f"Erreur récupération alertes actives: {e}")
+
+
+def count_alertes_actives() -> int:
+    """Nombre d'alertes actives uniques (aligné sur GET /alertes et l'UI)."""
+    return len(get_alertes_actives())
 
 
 # ──────────────────────────────────────

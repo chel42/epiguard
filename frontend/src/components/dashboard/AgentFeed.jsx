@@ -1,5 +1,6 @@
 import { Stethoscope, Search, Package, FileText, Brain } from 'lucide-react'
 import { useEpiGuard } from '../../context/EpiGuardContext'
+import { useRelativeTime } from '../../hooks/useRelativeTime'
 
 const agentIcons = {
   TriageBot: Stethoscope,
@@ -7,6 +8,16 @@ const agentIcons = {
   StockAlertBot: Package,
   ReportBot: FileText,
   Orchestrator: Brain,
+}
+
+function FeedItemTime({ item }) {
+  const label = useRelativeTime(item.timestampAt)
+  const display = label || item.timestamp || ''
+  return (
+    <span className="text-[11px] italic flex-shrink-0" style={{ color: 'var(--color-muted)' }}>
+      {display}
+    </span>
+  )
 }
 
 export default function AgentFeed({ className = '' }) {
@@ -52,12 +63,7 @@ export default function AgentFeed({ className = '' }) {
                   <span className="text-on-surface-variant">{item.action}</span>
                 </p>
               </div>
-              <span
-                className="text-[11px] italic flex-shrink-0"
-                style={{ color: 'var(--color-muted)' }}
-              >
-                {item.timestamp}
-              </span>
+              <FeedItemTime item={item} />
             </div>
           )
         })}

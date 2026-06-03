@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { filterAlertesByPriority } from '../utils/alertPriority'
 import { motion } from 'framer-motion'
 import { RefreshCw } from 'lucide-react'
 import { getAlertes, marquerAlerteTraitee } from '../services/api'
@@ -13,19 +14,24 @@ export default function Alerts() {
   const [alertes, setAlertes] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('Toutes')
-  const { refreshDashboard } = useEpiGuard()
+  const { refreshDashboard, alertesCount } = useEpiGuard()
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await getAlertes()
+      const params = { _: Date.now() }
+      if (filter !== 'Toutes') params.priorite = filter
+      const data = await getAlertes(params)
       setAlertes(data.alertes || [])
+      if (filter === 'Toutes') {
+        await refreshDashboard()
+      }
     } catch (e) {
       console.error(e)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [filter, refreshDashboard])
 
   useEffect(() => {
     load()
@@ -41,10 +47,10 @@ export default function Alerts() {
     }
   }
 
-  const filtered =
-    filter === 'Toutes'
-      ? alertes
-      : alertes.filter((a) => (a.priorite || '').toUpperCase() === filter)
+  const filtered = useMemo(
+    () => filterAlertesByPriority(alertes, filter),
+    [alertes, filter],
+  )
 
   return (
     <motion.div
@@ -56,9 +62,9 @@ export default function Alerts() {
         <div>
           <h2 className="font-display text-headline-lg-mobile text-primary flex items-center gap-2">
             Alertes actives
-            {alertes.length > 0 && (
+            {(filter === 'Toutes' ? alertesCount || alertes.length : filtered.length) > 0 && (
               <span className="bg-error-container text-error label-caps text-[10px] px-2 py-0.5 rounded-tactical">
-                {alertes.length}
+                {filter === 'Toutes' ? alertesCount || alertes.length : filtered.length}
               </span>
             )}
           </h2>
@@ -94,8 +100,12 @@ export default function Alerts() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon="🔔"
-          title="Aucune alerte active"
-          description="Toutes les alertes ont été traitées."
+          title={filter === 'Toutes' ? 'Aucune alerte active' : `Aucune alerte ${filter.toLowerCase()}`}
+          description={
+            filter === 'Toutes'
+              ? 'Toutes les alertes ont été traitées.'
+              : `Aucune alerte de priorité ${filter} pour le moment.`
+          }
         />
       ) : (
         <div className="px-4 lg:px-margin-desktop space-y-3">

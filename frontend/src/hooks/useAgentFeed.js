@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { getAlertes } from '../services/api'
-import { formatRelativeTime } from '../utils/format'
+import { normalizeAlertPriority } from '../utils/alertPriority'
 import { getAgentStyle } from '../utils/agentColors'
 import { INITIAL_FEED } from '../constants/demoData'
 
@@ -27,7 +27,7 @@ function demoToFeedItem(item) {
 function alertToFeedItem(alerte) {
   const agent = alerte.agent_source || 'EpiGuard'
   const style = getAgentStyle(agent)
-  const priorite = (alerte.priorite || '').toUpperCase()
+  const priorite = normalizeAlertPriority(alerte)
   let type = 'info'
   if (priorite === 'URGENTE' || priorite === 'HAUTE') type = 'alert'
   else if (alerte.type?.includes('stock')) type = 'warning'
@@ -38,7 +38,8 @@ function alertToFeedItem(alerte) {
     agent,
     icon: style.icon,
     action: alerte.message || alerte.type,
-    timestamp: formatRelativeTime(alerte.date_alerte),
+    timestampAt: alerte.date_alerte,
+    priorite,
     type,
     borderClass: TYPE_BORDER[type] || TYPE_BORDER.info,
   }
@@ -55,7 +56,7 @@ export function useAgentFeed(refreshMs = 20000) {
       agent: item.agent,
       icon: style.icon,
       action: item.message,
-      timestamp: 'à l\'instant',
+      timestampAt: new Date().toISOString(),
       type: item.type || 'info',
       borderClass: TYPE_BORDER[item.type] || TYPE_BORDER.info,
     }

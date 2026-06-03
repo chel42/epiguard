@@ -7,6 +7,7 @@ from config.database import (
     get_database,
     get_stocks_critiques,
     get_alertes_actives,
+    count_alertes_actives,
     traiter_alerte,
 )
 from agents.orchestrator import EpiGuardOrchestrator
@@ -197,9 +198,12 @@ async def patients():
 # ── 10. GET /alertes ─────────────────────────────────
 
 @app.get("/alertes")
-async def alertes():
+async def alertes(priorite: str | None = None):
     try:
         actives = get_alertes_actives()
+        if priorite and priorite.strip().upper() not in ("", "TOUTES", "ALL"):
+            p = priorite.strip().upper()
+            actives = [a for a in actives if a.get("priorite") == p]
         return {"alertes": actives, "total": len(actives)}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -250,13 +254,11 @@ async def dashboard():
         stocks = db.stocks.count_documents(
             {"niveau_alerte": {"$in": ["CRITIQUE", "FAIBLE"]}},
         )
-        alertes = db.alertes.count_documents({"statut": "non_traitee"})
-
         return {
             "patients_actifs": patients,
             "contacts_surveillance": contacts,
             "stocks_critiques": stocks,
-            "alertes_actives": alertes,
+            "alertes_actives": count_alertes_actives(),
             "derniere_mise_a_jour": datetime.now().isoformat(),
         }
     except Exception as e:

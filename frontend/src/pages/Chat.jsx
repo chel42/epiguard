@@ -155,6 +155,7 @@ function ChatContent() {
 
         <div className="chat-input-bar">
           <VoiceButton
+            compact
             isListening={isListening}
             isSupported={isSupported}
             onStart={startListening}
@@ -166,7 +167,7 @@ function ChatContent() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
             placeholder="Écrivez votre message aux agents..."
-            className="flex-1 min-h-touch px-4 rounded-tactical bg-surface-container-lowest border border-outline-variant text-on-surface text-sm placeholder:text-outline focus:outline-none focus:border-primary min-w-0"
+            className="chat-input-field"
             disabled={isLoading}
             aria-label="Message"
           />
@@ -174,10 +175,10 @@ function ChatContent() {
             type="button"
             onClick={() => handleSend()}
             disabled={isLoading || !input.trim()}
-            className="w-[52px] h-[52px] flex-shrink-0 rounded-tactical bg-primary-container text-on-primary-container border border-primary/30 flex items-center justify-center disabled:opacity-40"
+            className="chat-send-btn"
             aria-label="Envoyer"
           >
-            <Send size={22} />
+            <Send size={18} />
           </button>
         </div>
       </div>
