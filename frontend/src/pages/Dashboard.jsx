@@ -61,8 +61,10 @@ export default function Dashboard() {
         <>
           <div className="md:hidden flex-1 overflow-y-auto scrollbar-thin space-y-3 min-h-0">
             <div className="grid grid-cols-2 gap-3">{statCards}</div>
-            <div className="war-room-panel war-room-map-mobile relative">
-              <EpiMap className="rounded-panel" apiUnavailable={false} />
+            <div className="war-room-panel war-room-map-host war-room-map-host--mobile">
+              <div className="war-room-map-box">
+                <EpiMap className="h-full w-full rounded-panel" apiUnavailable={false} />
+              </div>
             </div>
             <div className="war-room-panel min-h-[260px]">
               <AgentFeed className="h-full border-0 rounded-panel" />
@@ -80,8 +82,10 @@ export default function Dashboard() {
           <div className="hidden md:flex flex-1 flex-col min-h-0 gap-2">
             <div className="war-room-desktop min-h-0">
             <div className="war-room-top">
-              <section className="war-room-panel war-room-map">
-                <EpiMap className="h-full w-full rounded-panel" apiUnavailable={false} />
+              <section className="war-room-panel war-room-map-host">
+                <div className="war-room-map-box">
+                  <EpiMap className="h-full w-full rounded-panel" apiUnavailable={false} />
+                </div>
               </section>
               <section className="war-room-panel war-room-feed">
                 <AgentFeed className="h-full min-h-0 rounded-panel border-0" />
@@ -89,7 +93,7 @@ export default function Dashboard() {
             </div>
 
             <div className="war-room-bottom">
-              <div className="col-span-5 p-4 border-r border-outline-variant grid grid-cols-2 gap-3 min-h-0">
+              <div className="war-room-bottom-stats">
                 <StatCard
                   label="Patients actifs"
                   value={d.patients_actifs ?? 0}
@@ -126,7 +130,7 @@ export default function Dashboard() {
                   compact
                 />
               </div>
-              <div className="col-span-7 min-h-0 overflow-hidden">
+              <div className="war-room-bottom-chart">
                 <PredictionChart compact />
               </div>
             </div>

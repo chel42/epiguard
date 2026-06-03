@@ -109,32 +109,38 @@ function CustomTooltip({ active, payload, label }) {
 
 export default function PredictionChart({ compact = false }) {
   return (
-    <div className={`${compact ? 'h-full' : ''} bg-surface-container-low p-4 lg:p-6 flex flex-col`}>
-      <div className="mb-3">
-        <h4 className="label-caps text-on-surface tracking-widest">
+    <div
+      className={`bg-surface-container-low flex flex-col min-h-0 overflow-hidden ${
+        compact ? 'h-full p-3' : 'p-4 lg:p-6'
+      }`}
+    >
+      <div className={compact ? 'mb-2 shrink-0' : 'mb-3'}>
+        <h4 className={`label-caps text-on-surface tracking-widest ${compact ? 'text-[10px]' : ''}`}>
           Projection épidémique — 21 jours
         </h4>
-        <p className="text-xs mt-1" style={{ color: 'var(--color-muted)' }}>
-          Modèle SIR basé sur les paramètres actuels de l&apos;épidémie
-        </p>
+        {!compact && (
+          <p className="text-xs mt-1" style={{ color: 'var(--color-muted)' }}>
+            Modèle SIR basé sur les paramètres actuels de l&apos;épidémie
+          </p>
+        )}
       </div>
 
-      <div className="flex gap-4 flex-wrap mb-3">
-        <div className="flex items-center gap-2">
-          <span className="w-4 border-t-2 border-dashed" style={{ borderColor: 'var(--color-error)' }} />
-          <span className="data-mono text-[10px] text-on-surface-variant">
+      <div className={`flex gap-3 shrink-0 ${compact ? 'mb-2 flex-wrap' : 'flex-wrap mb-3 gap-4'}`}>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="w-3 shrink-0 border-t-2 border-dashed" style={{ borderColor: 'var(--color-error)' }} />
+          <span className="data-mono text-[9px] sm:text-[10px] text-on-surface-variant truncate">
             Propagation naturelle (R0=2.1)
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="w-4 border-t-2" style={{ borderColor: 'var(--color-success)' }} />
-          <span className="data-mono text-[10px] text-on-surface-variant">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="w-3 shrink-0 border-t-2" style={{ borderColor: 'var(--color-success)' }} />
+          <span className="data-mono text-[9px] sm:text-[10px] text-on-surface-variant truncate">
             Avec intervention EpiGuard (R0 réduit)
           </span>
         </div>
       </div>
 
-      <div className={`${compact ? 'flex-1 min-h-[160px]' : 'h-[200px] lg:h-[180px]'} w-full relative`}>
+      <div className={`${compact ? 'flex-1 min-h-[120px]' : 'h-[200px] lg:h-[180px]'} w-full relative min-h-0`}>
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 16, right: 12, left: 4, bottom: 4 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />

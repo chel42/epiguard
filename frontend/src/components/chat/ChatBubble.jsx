@@ -11,55 +11,56 @@ function formatContent(text) {
 
 export default function ChatBubble({ message }) {
   const isUser = message.role === 'user'
+  const timeLabel = formatRelativeTime(message.timestamp)
 
   if (isUser) {
     return (
       <motion.div
-        initial={{ opacity: 0, y: 8 }}
+        initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-        className="flex justify-end"
+        transition={{ duration: 0.2 }}
+        className="chat-message chat-message--user"
       >
-        <div className="max-w-[88%] bg-primary-container text-on-primary-container rounded-panel rounded-br-sm px-4 py-3 text-sm leading-relaxed border border-primary/30">
-          {message.content}
-          <p className="data-mono text-[10px] text-on-primary-container/70 mt-1 text-right">
-            {formatRelativeTime(message.timestamp)}
-          </p>
+        <div className="chat-bubble chat-bubble--user">
+          <span className="chat-bubble-text">{message.content}</span>
         </div>
+        <time className="chat-message-time" dateTime={message.timestamp}>
+          {timeLabel}
+        </time>
       </motion.div>
     )
   }
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
-      className="flex justify-start"
+      transition={{ duration: 0.2 }}
+      className="chat-message chat-message--agent"
     >
-      <div className="max-w-[88%] panel-card rounded-panel rounded-bl-sm px-4 py-3 text-sm">
-        <AgentBadge agent={message.agent || 'EpiGuard'} />
+      <div className="chat-bubble chat-bubble--agent">
+        <AgentBadge agent={message.agent || 'EpiGuard'} compact />
         <div
-          className="mt-2 text-on-surface leading-relaxed whitespace-pre-wrap"
+          className="chat-bubble-text whitespace-pre-wrap"
           dangerouslySetInnerHTML={{ __html: formatContent(message.content) }}
         />
-        <p className="data-mono text-[10px] text-on-surface-variant mt-2 text-right">
-          {formatRelativeTime(message.timestamp)}
-        </p>
       </div>
+      <time className="chat-message-time" dateTime={message.timestamp}>
+        {timeLabel}
+      </time>
     </motion.div>
   )
 }
 
 export function TypingIndicator() {
   return (
-    <div className="flex justify-start">
-      <div className="panel-card rounded-panel px-4 py-3 flex gap-1">
+    <div className="chat-message chat-message--agent">
+      <div className="chat-bubble chat-bubble--typing flex gap-1 w-fit">
         {[0, 1, 2].map((i) => (
           <motion.span
             key={i}
-            className="w-2 h-2 bg-primary rounded-full"
-            animate={{ y: [0, -4, 0] }}
+            className="w-1.5 h-1.5 bg-primary rounded-full"
+            animate={{ y: [0, -3, 0] }}
             transition={{ repeat: Infinity, duration: 0.6, delay: i * 0.15 }}
           />
         ))}

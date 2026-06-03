@@ -17,11 +17,9 @@ export default function NavDrawer({ open, onClose }) {
   const touchStart = useRef(null)
 
   useEffect(() => {
-    if (open) document.body.style.overflow = 'hidden'
-    else document.body.style.overflow = ''
-    return () => {
-      document.body.style.overflow = ''
-    }
+    if (open) document.body.classList.add('nav-drawer-open')
+    else document.body.classList.remove('nav-drawer-open')
+    return () => document.body.classList.remove('nav-drawer-open')
   }, [open])
 
   const handleTouchStart = (e) => {
@@ -39,24 +37,14 @@ export default function NavDrawer({ open, onClose }) {
     <AnimatePresence>
       {open && (
         <>
-          <motion.button
-            type="button"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm lg:hidden"
-            aria-label="Fermer le menu"
-            onClick={onClose}
-          />
           <motion.aside
-            initial={{ x: -280 }}
+            initial={{ x: '-100%' }}
             animate={{ x: 0 }}
-            exit={{ x: -280 }}
+            exit={{ x: '-100%' }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="fixed left-0 top-0 bottom-0 z-[70] w-[280px] flex flex-col border-r lg:hidden"
+            className="nav-drawer-panel fixed left-0 top-0 bottom-0 z-[70] flex flex-col border-r lg:hidden"
             style={{
               backgroundColor: 'var(--color-bg)',
               borderColor: 'var(--color-border)',

@@ -58,19 +58,27 @@ export default function StatCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
       onClick={handleClick}
-      className={`panel-card w-full text-left p-4 flex flex-col justify-between min-h-touch hover:border-primary/40 transition-colors ${
-        critical ? 'animate-warning-glow' : ''
-      }`}
+      className={`panel-card w-full h-full min-h-0 text-left flex flex-col justify-between hover:border-primary/40 transition-colors ${
+        compact ? 'p-3 gap-1' : 'p-4 min-h-touch'
+      } ${critical ? 'animate-warning-glow' : ''}`}
     >
-      <p className={`label-caps text-[10px] ${styles.label}`}>{label}</p>
-      <div className="mt-2 flex items-baseline gap-2">
-        <span className={`font-display font-bold ${compact ? 'text-3xl lg:text-4xl' : 'text-3xl'} ${styles.value}`}>
+      <p className={`label-caps ${compact ? 'text-[9px] leading-tight' : 'text-[10px]'} ${styles.label}`}>
+        {label}
+      </p>
+      <div className={`flex items-baseline gap-2 ${compact ? 'mt-1' : 'mt-2'}`}>
+        <span
+          className={`font-display font-bold ${compact ? 'text-2xl xl:text-3xl' : 'text-3xl'} ${styles.value}`}
+        >
           <AnimatedNumber value={value} />
         </span>
         {Icon && !compact && <Icon size={18} className={styles.value} aria-hidden />}
       </div>
       {trend && (
-        <span className={`data-mono text-[11px] mt-1 block ${trendColor}`}>{trend}</span>
+        <span
+          className={`data-mono mt-auto block leading-snug ${compact ? 'text-[10px] line-clamp-2' : 'text-[11px]'} ${trendColor}`}
+        >
+          {trend}
+        </span>
       )}
     </motion.button>
   )
