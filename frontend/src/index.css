@@ -4,12 +4,35 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-bg: #0a0e1a;
+  --color-header-bg: #0a0e1a;
+  --color-sidebar-bg: #070b14;
+  --color-border: #1e293b;
+  --color-primary: #2563eb;
+  --color-primary-bright: #b4c5ff;
+  --color-muted: #64748b;
+  --color-on-surface: #d8e3fb;
+  --color-error: #ef4444;
+  --color-error-bg: #2d0a0a;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-tertiary: #ffb95f;
+  --layout-gap: 12px;
+  --sidebar-collapsed: 60px;
+  --sidebar-expanded: 220px;
+  --map-size-mobile: min(calc(100vw - 2 * var(--layout-gap) - 8px), 360px);
+  --header-h: 56px;
+  --war-room-bottom-h: clamp(220px, 28vh, 300px);
+}
+
 @layer base {
   html {
     @apply antialiased;
   }
   body {
-    @apply bg-background text-on-surface font-sans selection:bg-primary selection:text-on-primary;
+    background-color: var(--color-bg);
+    @apply text-on-surface font-sans selection:bg-primary selection:text-on-primary;
     margin: 0;
     min-height: 100dvh;
     overflow-x: hidden;
@@ -20,6 +43,145 @@
 }
 
 @layer components {
+  .app-layout {
+    @apply flex h-dvh overflow-hidden;
+    background-color: var(--color-bg);
+  }
+
+  /* Sidebar : pousse le contenu (pas d'overlay absolute) */
+  .sidebar-slot {
+    @apply hidden lg:flex flex-shrink-0 flex-col h-dvh overflow-hidden z-30;
+    width: var(--sidebar-collapsed);
+    min-width: var(--sidebar-collapsed);
+    max-width: var(--sidebar-expanded);
+    background-color: var(--color-sidebar-bg);
+    border-right: 0.5px solid var(--color-border);
+    transition: width 200ms ease, min-width 200ms ease;
+  }
+
+  .sidebar-slot:hover,
+  .sidebar-slot.is-expanded {
+    width: var(--sidebar-expanded);
+    min-width: var(--sidebar-expanded);
+  }
+
+  .sidebar-panel {
+    @apply flex flex-col h-full w-full min-w-0 overflow-x-hidden overflow-y-auto relative;
+  }
+
+  .main-content {
+    @apply flex flex-1 flex-col min-w-0 h-dvh overflow-hidden;
+  }
+
+  .main-scroll {
+    @apply flex-1 min-h-0 overflow-y-auto overflow-x-hidden;
+  }
+
+  .page-canvas {
+    @apply flex flex-col h-full min-h-0 overflow-hidden;
+    padding: var(--layout-gap);
+    gap: var(--layout-gap);
+  }
+
+  .war-room-panel {
+    @apply flex flex-col overflow-hidden rounded-panel border;
+    border-color: var(--color-border);
+    background-color: var(--color-sidebar-bg);
+  }
+
+  /* Mobile / petit écran : carte carrée pleine largeur */
+  .war-room-map-mobile {
+    position: relative;
+    width: 100%;
+    max-width: var(--map-size-mobile);
+    margin-left: auto;
+    margin-right: auto;
+    aspect-ratio: 1 / 1;
+    min-height: 280px;
+  }
+
+  .war-room-map-mobile > * {
+    @apply absolute inset-0;
+  }
+
+  /* Desktop War Room : rangée haute (carte + feed) puis bande basse (stats + graphique) */
+  @media (min-width: 768px) {
+    .war-room-desktop {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) var(--war-room-bottom-h);
+      flex: 1;
+      min-height: 0;
+      gap: var(--layout-gap);
+      overflow: hidden;
+    }
+
+    .war-room-top {
+      display: grid;
+      grid-template-columns: minmax(260px, auto) minmax(280px, 1fr);
+      gap: var(--layout-gap);
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      align-items: stretch;
+    }
+
+    /* Carré : hauteur = cellule grille, largeur déduite du ratio 1:1 */
+    .war-room-map {
+      height: 100%;
+      max-height: 100%;
+      width: auto;
+      aspect-ratio: 1 / 1;
+      max-width: min(480px, 42%);
+      min-width: 260px;
+      min-height: 0;
+      justify-self: start;
+      align-self: stretch;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .war-room-feed {
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      max-height: 100%;
+      overflow: hidden;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .war-room-map {
+      max-width: min(520px, 40%);
+    }
+  }
+
+  .war-room-bottom {
+    @apply shrink-0 overflow-hidden rounded-panel border grid grid-cols-12;
+    border-color: var(--color-border);
+    background-color: #111c2d;
+    height: var(--war-room-bottom-h);
+    min-height: var(--war-room-bottom-h);
+    max-height: var(--war-room-bottom-h);
+  }
+
+  .header-bar {
+    @apply sticky top-0 z-40 flex items-center shrink-0 overflow-visible;
+    height: 56px;
+    padding: 0 16px;
+    background-color: var(--color-header-bg);
+    border-bottom: 0.5px solid var(--color-border);
+  }
+
+  .header-left {
+    @apply flex items-center gap-2.5 flex-shrink-0;
+    min-width: fit-content;
+  }
+
+  .header-right {
+    @apply flex items-center gap-3 flex-shrink-0;
+    min-width: fit-content;
+  }
+
   .label-caps {
     @apply font-mono text-label-caps uppercase tracking-widest;
   }
@@ -29,32 +191,13 @@
   .panel-card {
     @apply bg-surface-container border border-outline-variant rounded-panel;
   }
-  .panel-card-low {
-    @apply bg-surface-container-low border border-outline-variant rounded-panel;
-  }
   .glass-panel {
-    background: rgba(15, 22, 41, 0.85);
+    background: rgba(15, 22, 41, 0.92);
     backdrop-filter: blur(8px);
-    border-left: 1px solid #434655;
   }
   .grid-overlay {
     background-image: radial-gradient(circle, #1e293b 1px, transparent 1px);
     background-size: 24px 24px;
-  }
-  .btn-primary {
-    @apply min-h-touch h-[52px] px-6 font-mono text-label-caps uppercase
-      bg-primary-container text-on-primary-container border border-primary/30
-      hover:brightness-110 active:scale-[0.97] transition-all rounded-tactical;
-  }
-  .btn-danger {
-    @apply min-h-touch h-[52px] px-6 font-mono text-label-caps uppercase
-      bg-secondary-container text-white hover:brightness-110 active:scale-[0.97]
-      transition-all rounded-tactical;
-  }
-  .btn-ghost {
-    @apply min-h-touch h-[52px] px-4 font-mono text-label-caps uppercase
-      bg-surface-container-high text-on-surface-variant border border-outline-variant
-      hover:border-primary/50 hover:text-primary transition-all rounded-tactical;
   }
   .chip-filter {
     @apply flex-shrink-0 px-4 py-2.5 min-h-touch rounded-tactical font-mono text-xs font-bold uppercase
@@ -66,6 +209,62 @@
   .chip-filter-inactive {
     @apply bg-surface-container text-on-surface-variant border-outline-variant
       hover:border-primary/40;
+  }
+
+  .chat-page {
+    @apply flex flex-col h-full min-h-0 overflow-hidden;
+    padding: var(--layout-gap);
+    gap: var(--layout-gap);
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+  }
+
+  .chat-page-header {
+    @apply flex-shrink-0 rounded-panel border px-4 py-4 flex gap-4 items-start;
+    border-color: var(--color-border);
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.12) 0%, rgba(15, 22, 41, 0.6) 100%);
+  }
+
+  .chat-suggestions {
+    @apply flex-shrink-0 rounded-panel border p-4;
+    border-color: var(--color-border);
+  }
+
+  .chat-suggestions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  @media (min-width: 640px) {
+    .chat-suggestions-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .chat-suggestion-btn {
+    @apply min-h-touch px-3 py-2.5 rounded-tactical text-left text-xs font-medium leading-snug
+      border transition-all duration-200;
+    border-color: var(--color-border);
+    background-color: var(--color-sidebar-bg);
+    color: var(--color-on-surface);
+  }
+
+  .chat-suggestion-btn:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary-bright);
+    background-color: rgba(37, 99, 235, 0.1);
+  }
+  .chat-messages {
+    @apply flex-1 min-h-0 overflow-y-auto rounded-panel border px-4 py-4 flex flex-col gap-3;
+    border-color: var(--color-border);
+  }
+  .chat-input-bar {
+    @apply flex-shrink-0 rounded-panel border px-4 py-3 flex items-center gap-3;
+    border-color: var(--color-border);
+    background-color: var(--color-bg);
   }
 }
 

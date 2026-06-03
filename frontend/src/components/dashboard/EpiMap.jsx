@@ -2,10 +2,11 @@ import { Fragment, useCallback, useEffect, useState } from 'react'
 import { GoogleMap, useJsApiLoader, Marker, Circle, InfoWindow } from '@react-google-maps/api'
 import { Plus, Minus } from 'lucide-react'
 import { getPatients } from '../../services/api'
+import { DEMO_MAP_PATIENTS } from '../../constants/demoData'
 import LoadingSpinner from '../shared/LoadingSpinner'
 
 const BRAZZAVILLE = { lat: -4.2634, lng: 15.2832 }
-const MAP_CONTAINER = { width: '100%', height: '100%', minHeight: '280px' }
+const MAP_CONTAINER = { width: '100%', height: '100%' }
 
 const darkMapStyles = [
   { elementType: 'geometry', stylers: [{ color: '#040e1f' }] },
@@ -17,7 +18,7 @@ const darkMapStyles = [
 ]
 
 const mapOptions = {
-  zoom: 12,
+  zoom: 13,
   center: BRAZZAVILLE,
   disableDefaultUI: true,
   zoomControl: false,
@@ -39,7 +40,7 @@ function parseCoords(patient) {
   return { lat: BRAZZAVILLE.lat + off, lng: BRAZZAVILLE.lng + off * 0.9 }
 }
 
-export default function EpiMap({ className = '' }) {
+export default function EpiMap({ className = '', apiUnavailable = false }) {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY
   const { isLoaded, loadError } = useJsApiLoader({
     googleMapsApiKey: apiKey || '',
@@ -48,19 +49,30 @@ export default function EpiMap({ className = '' }) {
   const [selected, setSelected] = useState(null)
   const [loading, setLoading] = useState(true)
   const [map, setMap] = useState(null)
+  const [usingDemoMarkers, setUsingDemoMarkers] = useState(false)
 
   const loadPatients = useCallback(async () => {
     try {
       const data = await getPatients()
-      setPatients(data.patients || [])
+      const list = data.patients || []
+      if (list.length > 0) {
+        setPatients(list)
+        setUsingDemoMarkers(false)
+      } else {
+        setPatients(DEMO_MAP_PATIENTS)
+        setUsingDemoMarkers(true)
+      }
     } catch (e) {
-      console.error(e)
+      console.warn('[EpiMap] API patients indisponible — marqueurs démo', e)
+      setPatients(DEMO_MAP_PATIENTS)
+      setUsingDemoMarkers(true)
     } finally {
       setLoading(false)
     }
   }, [])
 
   useEffect(() => {
+    setLoading(true)
     loadPatients()
     const id = setInterval(loadPatients, 60000)
     return () => clearInterval(id)
@@ -68,14 +80,16 @@ export default function EpiMap({ className = '' }) {
 
   const handleZoom = (delta) => {
     if (!map) return
-    const z = map.getZoom() || 12
+    const z = map.getZoom() || 13
     map.setZoom(z + delta)
   }
+
+  const displayPatients = patients.length > 0 ? patients : DEMO_MAP_PATIENTS
 
   if (!apiKey) {
     return (
       <div
-        className={`h-full min-h-[280px] bg-surface-container-lowest grid-overlay flex items-center justify-center text-sm text-on-surface-variant p-4 text-center border border-outline-variant ${className}`}
+        className={`h-full w-full min-h-[240px] bg-surface-container-lowest grid-overlay flex items-center justify-center text-sm text-on-surface-variant p-4 text-center ${className}`}
       >
         <div>
           <p className="label-caps text-primary mb-2">Carte tactique</p>
@@ -87,7 +101,7 @@ export default function EpiMap({ className = '' }) {
 
   if (loadError) {
     return (
-      <div className="h-full min-h-[280px] panel-card-low flex items-center justify-center text-error text-sm">
+      <div className="h-full w-full min-h-[240px] panel-card-low flex items-center justify-center text-error text-sm p-4 text-center">
         Erreur chargement Google Maps
       </div>
     )
@@ -95,23 +109,19 @@ export default function EpiMap({ className = '' }) {
 
   if (!isLoaded || loading) {
     return (
-      <div className="h-full min-h-[280px] bg-surface-container-lowest flex items-center justify-center">
+      <div className="h-full w-full min-h-[240px] bg-surface-container-lowest flex items-center justify-center">
         <LoadingSpinner size={32} />
       </div>
     )
   }
 
   return (
-    <div className={`relative h-full min-h-[280px] overflow-hidden border border-outline-variant ${className}`}>
-      <div className="absolute inset-0 bg-surface-container-lowest grid-overlay pointer-events-none z-0 opacity-40" />
-      <GoogleMap
-        mapContainerStyle={MAP_CONTAINER}
-        options={mapOptions}
-        onLoad={setMap}
-      >
-        {patients.map((p) => {
+    <div className={`relative h-full w-full min-h-0 overflow-hidden isolate ${className}`}>
+      <GoogleMap mapContainerStyle={MAP_CONTAINER} options={mapOptions} onLoad={setMap}>
+        {displayPatients.map((p) => {
           const pos = parseCoords(p)
-          const isSuspect = (p.statut || '').includes('suspect')
+          const statut = (p.statut || '').toLowerCase()
+          const isSuspect = statut.includes('suspect') || statut.includes('confirm')
           const fill = isSuspect ? '#ffb4ab' : '#ffb95f'
           return (
             <Fragment key={p.id_patient}>
@@ -142,10 +152,7 @@ export default function EpiMap({ className = '' }) {
           )
         })}
         {selected && (
-          <InfoWindow
-            position={parseCoords(selected)}
-            onCloseClick={() => setSelected(null)}
-          >
+          <InfoWindow position={parseCoords(selected)} onCloseClick={() => setSelected(null)}>
             <div className="p-2 text-sm max-w-[200px] bg-surface-container text-on-surface font-sans">
               <p className="font-semibold">{selected.nom}</p>
               <p className="text-on-surface-variant">{selected.statut}</p>
@@ -155,11 +162,25 @@ export default function EpiMap({ className = '' }) {
         )}
       </GoogleMap>
 
-      <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
+      {apiUnavailable && (
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-[var(--color-bg)]/70 pointer-events-none">
+          <p className="data-mono text-sm text-on-surface-variant text-center px-6">
+            API déconnectée — carte en mode limité
+          </p>
+        </div>
+      )}
+
+      {usingDemoMarkers && !apiUnavailable && (
+        <div className="absolute top-3 left-3 z-[5] px-2 py-1 rounded-tactical bg-surface-container/90 border border-outline-variant">
+          <p className="data-mono text-[10px] text-tertiary">Marqueurs démo</p>
+        </div>
+      )}
+
+      <div className="absolute top-3 right-3 flex flex-col gap-2 z-[5] pointer-events-auto">
         <button
           type="button"
           onClick={() => handleZoom(1)}
-          className="w-10 min-h-touch bg-surface-container border border-outline-variant flex items-center justify-center hover:bg-surface-container-high text-on-surface-variant"
+          className="w-9 h-9 bg-surface-container border border-outline-variant flex items-center justify-center hover:bg-surface-container-high text-on-surface-variant rounded-tactical shadow-sm"
           aria-label="Zoom avant"
         >
           <Plus size={18} />
@@ -167,23 +188,23 @@ export default function EpiMap({ className = '' }) {
         <button
           type="button"
           onClick={() => handleZoom(-1)}
-          className="w-10 min-h-touch bg-surface-container border border-outline-variant flex items-center justify-center hover:bg-surface-container-high text-on-surface-variant"
+          className="w-9 h-9 bg-surface-container border border-outline-variant flex items-center justify-center hover:bg-surface-container-high text-on-surface-variant rounded-tactical shadow-sm"
           aria-label="Zoom arrière"
         >
           <Minus size={18} />
         </button>
       </div>
 
-      <div className="absolute bottom-4 left-4 z-10 panel-card p-4 bg-surface-container/90">
-        <p className="label-caps text-on-surface-variant mb-3">Légende tactique</p>
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <span className="w-3 h-3 bg-error rounded-full shadow-glow-error animate-marker-glow" />
-            <span className="data-mono text-on-surface">Confirmé</span>
+      <div className="absolute bottom-3 left-3 z-[5] panel-card p-3 bg-surface-container/90 max-w-[200px] pointer-events-none">
+        <p className="label-caps text-on-surface-variant mb-2 text-[10px]">Légende tactique</p>
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 bg-error rounded-full" />
+            <span className="data-mono text-[11px] text-on-surface">Confirmé / suspect</span>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="w-3 h-3 bg-tertiary rounded-full shadow-glow-tertiary" />
-            <span className="data-mono text-on-surface">Contact / suspect</span>
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 bg-tertiary rounded-full" />
+            <span className="data-mono text-[11px] text-on-surface">Contact</span>
           </div>
         </div>
       </div>

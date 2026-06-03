@@ -2,6 +2,27 @@ import { useState, useEffect, useCallback } from 'react'
 import { getAlertes } from '../services/api'
 import { formatRelativeTime } from '../utils/format'
 import { getAgentStyle } from '../utils/agentColors'
+import { INITIAL_FEED } from '../constants/demoData'
+
+const TYPE_BORDER = {
+  alert: 'border-l-[var(--color-error)]',
+  warning: 'border-l-[var(--color-warning)]',
+  info: 'border-l-[var(--color-primary)]',
+  success: 'border-l-[var(--color-success)]',
+}
+
+function demoToFeedItem(item) {
+  const style = getAgentStyle(item.agent)
+  return {
+    id: item.id,
+    agent: item.agent,
+    icon: style.icon,
+    action: item.message,
+    timestamp: item.time,
+    type: item.type,
+    borderClass: TYPE_BORDER[item.type] || TYPE_BORDER.info,
+  }
+}
 
 function alertToFeedItem(alerte) {
   const agent = alerte.agent_source || 'EpiGuard'
@@ -19,24 +40,39 @@ function alertToFeedItem(alerte) {
     action: alerte.message || alerte.type,
     timestamp: formatRelativeTime(alerte.date_alerte),
     type,
-    rawDate: alerte.date_alerte,
+    borderClass: TYPE_BORDER[type] || TYPE_BORDER.info,
   }
 }
 
 export function useAgentFeed(refreshMs = 20000) {
-  const [feedItems, setFeedItems] = useState([])
-  const [isLive, setIsLive] = useState(true)
+  const [feedItems, setFeedItems] = useState(() => INITIAL_FEED.map(demoToFeedItem))
+  const [hasActivity, setHasActivity] = useState(true)
+
+  const addFeedItem = useCallback((item) => {
+    const style = getAgentStyle(item.agent)
+    const entry = {
+      id: `feed-${Date.now()}`,
+      agent: item.agent,
+      icon: style.icon,
+      action: item.message,
+      timestamp: 'à l\'instant',
+      type: item.type || 'info',
+      borderClass: TYPE_BORDER[item.type] || TYPE_BORDER.info,
+    }
+    setFeedItems((prev) => [entry, ...prev].slice(0, 12))
+    setHasActivity(true)
+  }, [])
 
   const refresh = useCallback(async () => {
     try {
       const data = await getAlertes()
-      const items = (data.alertes || [])
-        .slice(0, 10)
-        .map(alertToFeedItem)
-      setFeedItems(items)
-      setIsLive(true)
+      const items = (data.alertes || []).slice(0, 10).map(alertToFeedItem)
+      if (items.length > 0) {
+        setFeedItems(items)
+        setHasActivity(true)
+      }
     } catch {
-      setIsLive(false)
+      /* conserve le feed démo */
     }
   }, [])
 
@@ -46,5 +82,5 @@ export function useAgentFeed(refreshMs = 20000) {
     return () => clearInterval(id)
   }, [refresh, refreshMs])
 
-  return { feedItems, isLive, refresh }
+  return { feedItems, hasActivity, addFeedItem, refresh, setFeedItems }
 }

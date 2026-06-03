@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Send } from 'lucide-react'
-import { motion } from 'framer-motion'
+import { Send, MessageCircle } from 'lucide-react'
 import { useChat } from '../hooks/useChat'
 import { useVoice } from '../hooks/useVoice'
 import ChatBubble, { TypingIndicator } from '../components/chat/ChatBubble'
@@ -40,14 +39,27 @@ export default function Chat() {
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="flex flex-col min-h-[calc(100dvh-8rem)] lg:min-h-[calc(100dvh-10rem)] bg-background"
-    >
+    <div className="chat-page h-full">
+      <header className="chat-page-header" aria-label="Interface Chat EpiGuard">
+        <div
+          className="flex-shrink-0 w-11 h-11 rounded-panel flex items-center justify-center border"
+          style={{ borderColor: 'var(--color-border)', backgroundColor: 'rgba(37,99,235,0.2)' }}
+        >
+          <MessageCircle size={24} className="text-[var(--color-primary)]" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="label-caps text-primary text-[10px] mb-1">Vous êtes ici</p>
+          <h1 className="font-display font-bold text-lg text-white">Interface Chat</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--color-muted)' }}>
+            Dialoguez avec TriageBot, ContactTracer, StockAlert et ReportBot. Posez une question
+            ou choisissez une suggestion ci-dessous.
+          </p>
+        </div>
+      </header>
+
       <QuickChips onSelect={(msg) => handleSend(msg)} />
 
-      <div className="flex-1 px-4 py-3 space-y-3 overflow-y-auto scrollbar-thin max-w-4xl lg:mx-auto w-full">
+      <div className="chat-messages scrollbar-thin flex-1 rounded-panel border" style={{ borderColor: 'var(--color-border)' }}>
         {messages.map((m) => (
           <ChatBubble key={m.id} message={m} />
         ))}
@@ -55,33 +67,33 @@ export default function Chat() {
         <div ref={bottomRef} />
       </div>
 
-      <div className="fixed lg:sticky bottom-16 lg:bottom-0 left-0 right-0 bg-surface-container border-t border-outline-variant px-3 py-3 z-40">
-        <div className="max-w-4xl mx-auto flex items-center gap-2">
-          <VoiceButton
-            isListening={isListening}
-            isSupported={isSupported}
-            onStart={startListening}
-            onStop={stopListening}
-          />
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
-            placeholder="Votre message..."
-            className="flex-1 min-h-touch px-4 rounded-tactical bg-surface-container-lowest border border-outline-variant text-on-surface text-sm placeholder:text-outline focus:outline-none focus:border-primary focus:shadow-[inset_0_0_8px_rgba(180,197,255,0.15)]"
-            disabled={isLoading}
-          />
-          <button
-            type="button"
-            onClick={() => handleSend()}
-            disabled={isLoading || !input.trim()}
-            className="w-[52px] h-[52px] rounded-tactical bg-primary-container text-on-primary-container border border-primary/30 flex items-center justify-center disabled:opacity-40 hover:brightness-110"
-          >
-            <Send size={22} />
-          </button>
-        </div>
+      <div className="chat-input-bar">
+        <VoiceButton
+          isListening={isListening}
+          isSupported={isSupported}
+          onStart={startListening}
+          onStop={stopListening}
+        />
+        <input
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
+          placeholder="Écrivez votre message aux agents..."
+          className="flex-1 min-h-touch px-4 rounded-tactical bg-surface-container-lowest border border-outline-variant text-on-surface text-sm placeholder:text-outline focus:outline-none focus:border-primary min-w-0"
+          disabled={isLoading}
+          aria-label="Message"
+        />
+        <button
+          type="button"
+          onClick={() => handleSend()}
+          disabled={isLoading || !input.trim()}
+          className="w-[52px] h-[52px] flex-shrink-0 rounded-tactical bg-primary-container text-on-primary-container border border-primary/30 flex items-center justify-center disabled:opacity-40"
+          aria-label="Envoyer"
+        >
+          <Send size={22} />
+        </button>
       </div>
-    </motion.div>
+    </div>
   )
 }

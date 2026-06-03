@@ -1,96 +1,99 @@
 import { Users, UserCheck, Package, Bell, RefreshCw } from 'lucide-react'
-import { motion } from 'framer-motion'
 import { useEpiGuard } from '../context/EpiGuardContext'
 import StatCard from '../components/dashboard/StatCard'
 import EpiMap from '../components/dashboard/EpiMap'
 import AgentFeed from '../components/dashboard/AgentFeed'
 import PredictionChart from '../components/dashboard/PredictionChart'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
+import { DEMO_TRENDS } from '../constants/demoData'
 
 export default function Dashboard() {
-  const { dashboard, dashboardLoading, refreshDashboard, dashboardError } = useEpiGuard()
+  const { dashboard, dashboardLoading, refreshDashboard, apiConnected, isDemo } = useEpiGuard()
   const d = dashboard || {}
 
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.3 }}
-      className="flex flex-col h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-5rem)] overflow-hidden"
-    >
-      {dashboardError && (
-        <p className="mx-4 mt-2 text-xs text-tertiary bg-surface-container border border-tertiary/30 px-3 py-2 rounded-tactical">
-          {dashboardError}
-        </p>
-      )}
+  const statCards = (
+    <>
+      <StatCard
+        icon={Users}
+        label="Patients actifs"
+        value={d.patients_actifs ?? 0}
+        trend={DEMO_TRENDS.patients_actifs}
+        color={d.patients_actifs > 5 ? 'red' : d.patients_actifs > 0 ? 'orange' : 'green'}
+        critical={d.patients_actifs > 5}
+        to="/chat"
+      />
+      <StatCard
+        icon={UserCheck}
+        label="Contacts suivis"
+        value={d.contacts_surveillance ?? 0}
+        trend={DEMO_TRENDS.contacts_surveillance}
+        color="blue"
+        to="/chat"
+      />
+      <StatCard
+        icon={Package}
+        label="Stocks critiques"
+        value={d.stocks_critiques ?? 0}
+        trend={DEMO_TRENDS.stocks_critiques}
+        color={d.stocks_critiques > 0 ? 'red' : 'green'}
+        critical={d.stocks_critiques > 2}
+        to="/stocks"
+      />
+      <StatCard
+        icon={Bell}
+        label="Alertes actives"
+        value={d.alertes_actives ?? 0}
+        trend={DEMO_TRENDS.alertes_actives}
+        color={d.alertes_actives > 0 ? 'red' : 'green'}
+        critical={d.alertes_actives > 0}
+        to="/alertes"
+      />
+    </>
+  )
 
+  return (
+    <div className="page-canvas">
       {dashboardLoading && !dashboard ? (
         <div className="flex justify-center items-center flex-1">
           <LoadingSpinner size={36} />
         </div>
       ) : (
         <>
-          {/* Mobile: stacked layout */}
-          <div className="lg:hidden flex-1 overflow-y-auto scrollbar-thin p-4 space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <StatCard
-                icon={Users}
-                label="Patients actifs"
-                value={d.patients_actifs ?? 0}
-                color={d.patients_actifs > 5 ? 'red' : d.patients_actifs > 0 ? 'orange' : 'green'}
-                critical={d.patients_actifs > 5}
-                to="/chat"
-              />
-              <StatCard
-                icon={UserCheck}
-                label="Contacts suivis"
-                value={d.contacts_surveillance ?? 0}
-                color="blue"
-                to="/chat"
-              />
-              <StatCard
-                icon={Package}
-                label="Stocks critiques"
-                value={d.stocks_critiques ?? 0}
-                color={d.stocks_critiques > 0 ? 'red' : 'green'}
-                critical={d.stocks_critiques > 2}
-                to="/stocks"
-              />
-              <StatCard
-                icon={Bell}
-                label="Alertes actives"
-                value={d.alertes_actives ?? 0}
-                color={d.alertes_actives > 0 ? 'red' : 'green'}
-                critical={d.alertes_actives > 0}
-                to="/alertes"
-              />
+          <div className="md:hidden flex-1 overflow-y-auto scrollbar-thin space-y-3 min-h-0">
+            <div className="grid grid-cols-2 gap-3">{statCards}</div>
+            <div className="war-room-panel war-room-map-mobile relative">
+              <EpiMap className="rounded-panel" apiUnavailable={false} />
             </div>
-            <EpiMap className="rounded-panel min-h-[240px]" />
-            <AgentFeed />
-            <PredictionChart />
-            {d.derniere_mise_a_jour && (
-              <p className="text-center data-mono text-[10px] text-outline">
-                Sync : {new Date(d.derniere_mise_a_jour).toLocaleString('fr-FR')}
+            <div className="war-room-panel min-h-[260px]">
+              <AgentFeed className="h-full border-0 rounded-panel" />
+            </div>
+            <div className="war-room-panel">
+              <PredictionChart />
+            </div>
+            {isDemo && (
+              <p className="text-center text-[11px]" style={{ color: 'var(--color-muted)' }}>
+                Mode démo — Connecter l&apos;API pour les données réelles
               </p>
             )}
           </div>
 
-          {/* Desktop: War Room command center */}
-          <div className="hidden lg:flex flex-1 flex-col overflow-hidden">
-            <div className="flex-1 flex overflow-hidden min-h-0">
-              <section className="w-[65%] h-full relative border-r border-outline-variant">
-                <EpiMap className="h-full rounded-none" />
+          <div className="hidden md:flex flex-1 flex-col min-h-0 gap-2">
+            <div className="war-room-desktop min-h-0">
+            <div className="war-room-top">
+              <section className="war-room-panel war-room-map">
+                <EpiMap className="h-full w-full rounded-panel" apiUnavailable={false} />
               </section>
-              <section className="w-[35%] h-full overflow-hidden">
-                <AgentFeed className="h-full rounded-none border-0" />
+              <section className="war-room-panel war-room-feed">
+                <AgentFeed className="h-full min-h-0 rounded-panel border-0" />
               </section>
             </div>
 
-            <div className="h-[300px] shrink-0 bg-surface-container-low border-t border-outline-variant grid grid-cols-12 overflow-hidden">
-              <div className="col-span-5 p-6 border-r border-outline-variant grid grid-cols-2 gap-4">
+            <div className="war-room-bottom">
+              <div className="col-span-5 p-4 border-r border-outline-variant grid grid-cols-2 gap-3 min-h-0">
                 <StatCard
                   label="Patients actifs"
                   value={d.patients_actifs ?? 0}
+                  trend={DEMO_TRENDS.patients_actifs}
                   color={d.patients_actifs > 5 ? 'red' : 'orange'}
                   critical={d.patients_actifs > 5}
                   to="/chat"
@@ -99,6 +102,7 @@ export default function Dashboard() {
                 <StatCard
                   label="Contacts suivis"
                   value={d.contacts_surveillance ?? 0}
+                  trend={DEMO_TRENDS.contacts_surveillance}
                   color="blue"
                   to="/chat"
                   compact
@@ -106,6 +110,7 @@ export default function Dashboard() {
                 <StatCard
                   label="Stocks critiques"
                   value={d.stocks_critiques ?? 0}
+                  trend={DEMO_TRENDS.stocks_critiques}
                   color={d.stocks_critiques > 0 ? 'red' : 'green'}
                   critical={d.stocks_critiques > 2}
                   to="/stocks"
@@ -114,16 +119,24 @@ export default function Dashboard() {
                 <StatCard
                   label="Alertes actives"
                   value={d.alertes_actives ?? 0}
+                  trend={DEMO_TRENDS.alertes_actives}
                   color={d.alertes_actives > 0 ? 'red' : 'green'}
                   critical={d.alertes_actives > 0}
                   to="/alertes"
                   compact
                 />
               </div>
-              <div className="col-span-7 overflow-hidden">
+              <div className="col-span-7 min-h-0 overflow-hidden">
                 <PredictionChart compact />
               </div>
             </div>
+            </div>
+
+            {isDemo && (
+              <p className="text-center text-[11px] shrink-0" style={{ color: 'var(--color-muted)' }}>
+                Mode démo — Connecter l&apos;API pour les données réelles
+              </p>
+            )}
           </div>
         </>
       )}
@@ -131,11 +144,11 @@ export default function Dashboard() {
       <button
         type="button"
         onClick={refreshDashboard}
-        className="lg:hidden fixed bottom-20 right-4 z-20 min-h-touch min-w-touch rounded-full bg-primary-container text-on-primary-container border border-primary/40 shadow-glow flex items-center justify-center"
-        aria-label="Actualiser le dashboard"
+        className="md:hidden fixed bottom-4 right-4 z-20 min-h-touch min-w-touch rounded-full bg-primary-container text-on-primary-container border border-primary/40 flex items-center justify-center shadow-lg"
+        aria-label="Actualiser"
       >
         <RefreshCw size={20} />
       </button>
-    </motion.div>
+    </div>
   )
 }

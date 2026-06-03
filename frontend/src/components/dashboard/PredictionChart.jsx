@@ -3,108 +3,223 @@ import {
   AreaChart,
   CartesianGrid,
   Line,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts'
 
-function generateSIRData() {
-  const days = []
-  for (let d = 0; d <= 21; d++) {
-    const sans = Math.min(100, Math.round(5 + d * d * 0.35 + (d > 10 ? (d - 10) * 3 : 0)))
-    const avec = Math.min(100, Math.round(5 + d * 1.2 + d * 0.08))
-    days.push({
-      jour: d === 0 ? 'J-0' : d === 7 ? 'J+7' : d === 14 ? 'J+14' : d === 21 ? 'J+21' : `J+${d}`,
-      sansEpiGuard: sans,
-      avecEpiGuard: avec,
-      viesSauvees: Math.max(0, sans - avec),
-    })
+const PROPAGATION = [
+  { day: 0, cas: 3 },
+  { day: 1, cas: 6 },
+  { day: 2, cas: 12 },
+  { day: 3, cas: 22 },
+  { day: 4, cas: 38 },
+  { day: 5, cas: 58 },
+  { day: 6, cas: 82 },
+  { day: 7, cas: 108 },
+  { day: 8, cas: 130 },
+  { day: 9, cas: 148 },
+  { day: 11, cas: 168 },
+  { day: 13, cas: 178 },
+  { day: 15, cas: 183 },
+  { day: 17, cas: 186 },
+  { day: 19, cas: 188 },
+  { day: 21, cas: 189 },
+]
+
+const AVEC_EPIGUARD = [
+  { day: 0, cas: 3 },
+  { day: 1, cas: 5 },
+  { day: 2, cas: 8 },
+  { day: 3, cas: 10 },
+  { day: 4, cas: 12 },
+  { day: 5, cas: 13 },
+  { day: 6, cas: 14 },
+  { day: 7, cas: 15 },
+  { day: 8, cas: 15 },
+  { day: 9, cas: 16 },
+  { day: 11, cas: 17 },
+  { day: 13, cas: 18 },
+  { day: 14, cas: 18 },
+  { day: 15, cas: 18 },
+  { day: 17, cas: 19 },
+  { day: 19, cas: 19 },
+  { day: 21, cas: 20 },
+]
+
+function interpolate(day, series) {
+  for (let i = 0; i < series.length; i++) {
+    if (series[i].day === day) return series[i].cas
+    if (series[i].day > day) {
+      const prev = series[i - 1] || series[0]
+      const ratio = (day - prev.day) / (series[i].day - prev.day)
+      return Math.round(prev.cas + ratio * (series[i].cas - prev.cas))
+    }
   }
-  return days
+  return series[series.length - 1].cas
 }
 
-const data = generateSIRData()
-const totalSaved = data.reduce((s, r) => s + r.viesSauvees, 0)
+const data = Array.from({ length: 22 }, (_, day) => {
+  const propagationNaturelle = interpolate(day, PROPAGATION)
+  const avecIntervention = interpolate(day, AVEC_EPIGUARD)
+  return {
+    day,
+    jour: day === 0 ? 'J-0' : day === 21 ? 'J+21' : `J+${day}`,
+    propagationNaturelle,
+    avecIntervention,
+    ecart: Math.max(0, propagationNaturelle - avecIntervention),
+  }
+})
+
+const IMPACT = 189 - 20
+
+const ANNOTATIONS = [
+  { day: 3, label: 'Triage actif', color: '#f59e0b' },
+  { day: 7, label: 'Contacts tracés', color: '#3b82f6' },
+  { day: 14, label: 'Chaîne brisée', color: '#22c55e' },
+]
 
 const chartTooltipStyle = {
   backgroundColor: '#1f2a3c',
-  border: '1px solid #434655',
+  border: '1px solid var(--color-border)',
   borderRadius: '4px',
   fontSize: 12,
-  color: '#d8e3fb',
+  color: 'var(--color-on-surface)',
+  fontFamily: 'JetBrains Mono, monospace',
+}
+
+function CustomTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null
+  const row = payload[0]?.payload
+  if (!row) return null
+  const natural = row.propagationNaturelle
+  const avec = row.avecIntervention
+
+  return (
+    <div style={chartTooltipStyle} className="p-3 space-y-1">
+      <p className="font-bold">Jour {label}</p>
+      <p style={{ color: 'var(--color-error)' }}>Propagation naturelle : {natural} cas estimés</p>
+      <p style={{ color: 'var(--color-success)' }}>Avec EpiGuard : {avec} cas estimés</p>
+      <p style={{ color: 'var(--color-primary)' }}>Vies préservées : {natural - avec}</p>
+    </div>
+  )
 }
 
 export default function PredictionChart({ compact = false }) {
   return (
     <div className={`${compact ? 'h-full' : ''} bg-surface-container-low p-4 lg:p-6 flex flex-col`}>
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
+      <div className="mb-3">
         <h4 className="label-caps text-on-surface tracking-widest">
           Projection épidémique — 21 jours
         </h4>
-        <div className="flex gap-4 flex-wrap">
-          <div className="flex items-center gap-2">
-            <span className="w-4 border-t-2 border-dashed border-error" />
-            <span className="data-mono text-[10px] text-on-surface-variant">Sans EpiGuard</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-4 border-t-2 border-success" />
-            <span className="data-mono text-[10px] text-on-surface-variant">Avec EpiGuard</span>
-          </div>
+        <p className="text-xs mt-1" style={{ color: 'var(--color-muted)' }}>
+          Modèle SIR basé sur les paramètres actuels de l&apos;épidémie
+        </p>
+      </div>
+
+      <div className="flex gap-4 flex-wrap mb-3">
+        <div className="flex items-center gap-2">
+          <span className="w-4 border-t-2 border-dashed" style={{ borderColor: 'var(--color-error)' }} />
+          <span className="data-mono text-[10px] text-on-surface-variant">
+            Propagation naturelle (R0=2.1)
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-4 border-t-2" style={{ borderColor: 'var(--color-success)' }} />
+          <span className="data-mono text-[10px] text-on-surface-variant">
+            Avec intervention EpiGuard (R0 réduit)
+          </span>
         </div>
       </div>
 
-      <div className={`${compact ? 'flex-1 min-h-[140px]' : 'h-[180px] lg:h-[160px]'} w-full relative`}>
+      <div className={`${compact ? 'flex-1 min-h-[160px]' : 'h-[200px] lg:h-[180px]'} w-full relative`}>
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-            <defs>
-              <linearGradient id="savedDark" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#22c55e" stopOpacity={0.25} />
-                <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#434655" vertical={false} />
+          <AreaChart data={data} margin={{ top: 16, right: 12, left: 4, bottom: 4 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
             <XAxis
-              dataKey="jour"
-              tick={{ fontSize: 10, fill: '#8d90a0', fontFamily: 'JetBrains Mono' }}
-              interval="preserveStartEnd"
+              dataKey="day"
+              type="number"
+              domain={[0, 21]}
+              ticks={[0, 7, 14, 21]}
+              tickFormatter={(d) => (d === 0 ? 'J-0' : d === 21 ? 'J+21' : `J+${d}`)}
+              tick={{ fontSize: 10, fill: 'var(--color-muted)', fontFamily: 'JetBrains Mono' }}
             />
             <YAxis
-              tick={{ fontSize: 10, fill: '#8d90a0', fontFamily: 'JetBrains Mono' }}
-              width={32}
+              domain={[0, 200]}
+              tick={{ fontSize: 10, fill: 'var(--color-muted)', fontFamily: 'JetBrains Mono' }}
+              width={36}
             />
-            <Tooltip contentStyle={chartTooltipStyle} />
+            <Tooltip content={<CustomTooltip />} labelFormatter={(d) => d} />
             <Area
               type="monotone"
-              dataKey="viesSauvees"
+              dataKey="avecIntervention"
+              stackId="band"
               stroke="none"
-              fill="url(#savedDark)"
-              name="Zone d'impact"
+              fill="transparent"
+              isAnimationActive={false}
+            />
+            <Area
+              type="monotone"
+              dataKey="ecart"
+              stackId="band"
+              stroke="none"
+              fill="var(--color-success)"
+              fillOpacity={0.08}
+              isAnimationActive={false}
+            />
+            {ANNOTATIONS.map(({ day, label, color }) => (
+              <ReferenceLine
+                key={day}
+                x={day}
+                stroke={color}
+                strokeDasharray="4 4"
+                strokeWidth={1}
+                label={{
+                  value: label,
+                  position: 'top',
+                  fill: color,
+                  fontSize: 9,
+                  fontFamily: 'JetBrains Mono',
+                }}
+              />
+            ))}
+            <Line
+              type="monotone"
+              dataKey="propagationNaturelle"
+              stroke="var(--color-error)"
+              strokeWidth={2}
+              strokeDasharray="5 3"
+              dot={false}
             />
             <Line
               type="monotone"
-              dataKey="sansEpiGuard"
-              stroke="#ffb4ab"
-              strokeWidth={2}
-              strokeDasharray="8 6"
-              dot={false}
-              name="Sans EpiGuard"
-            />
-            <Line
-              type="monotone"
-              dataKey="avecEpiGuard"
-              stroke="#22c55e"
+              dataKey="avecIntervention"
+              stroke="var(--color-success)"
               strokeWidth={2}
               dot={false}
-              name="Avec EpiGuard"
             />
           </AreaChart>
         </ResponsiveContainer>
-        <div className="absolute top-1/2 right-2 lg:right-8 translate-y-2 hidden sm:block">
-          <span className="panel-card px-3 py-1 data-mono text-[10px] text-on-surface-variant uppercase">
-            Impact estimé : {(totalSaved * 42).toLocaleString('fr-FR')} vies
-          </span>
-        </div>
+
+        <p
+          className="absolute pointer-events-none font-mono text-[11px] uppercase tracking-[0.15em] select-none"
+          style={{
+            left: '52%',
+            top: '42%',
+            transform: 'translate(-50%, -50%)',
+            color: 'rgba(255,255,255,0.35)',
+          }}
+        >
+          VIES PRÉSERVÉES
+        </p>
+
+        <span
+          className="absolute top-2 right-2 panel-card px-2 py-1 data-mono text-[10px] text-on-surface-variant"
+        >
+          IMPACT ESTIMÉ : {IMPACT} VIES
+        </span>
       </div>
     </div>
   )

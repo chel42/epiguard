@@ -29,5 +29,8 @@ export const tracer = (patientId, messages, sessionId) =>
 export const marquerAlerteTraitee = (idAlerte) =>
   api.patch(`/alertes/${idAlerte}/traiter`)
 export const healthCheck = () => api.get('/health')
+export const getAgents = () => api.get('/agents')
+export const toggleAgent = (agentId, enabled) =>
+  api.post(`/agents/${agentId}/toggle`, { enabled })
 
 export default api

@@ -72,6 +72,10 @@ class ContactRequest(BaseModel):
     session_id: str = Field(default="default")
 
 
+class AgentToggleRequest(BaseModel):
+    enabled: bool = True
+
+
 # ── 1. GET / ──────────────────────────────────────────
 
 @app.get("/")
@@ -212,6 +216,26 @@ async def traiter_alerte_endpoint(id_alerte: str):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# ── Agents multi-agent ─────────────────────────────
+
+@app.get("/agents")
+async def list_agents():
+    if not orchestrator:
+        raise HTTPException(status_code=503, detail="Orchestrateur non initialisé")
+    return {"agents": orchestrator.get_agents_state()}
+
+
+@app.post("/agents/{agent_id}/toggle")
+async def toggle_agent(agent_id: str, body: AgentToggleRequest):
+    if not orchestrator:
+        raise HTTPException(status_code=503, detail="Orchestrateur non initialisé")
+    try:
+        result = orchestrator.toggle_agent(agent_id, body.enabled)
+        return {"agents": orchestrator.get_agents_state(), **result}
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 
 # ── 11. GET /dashboard ───────────────────────────────

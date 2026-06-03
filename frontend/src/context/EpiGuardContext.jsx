@@ -1,10 +1,24 @@
-import { createContext, useContext, useMemo } from 'react'
+import { createContext, useContext, useMemo, useState, useCallback } from 'react'
 import { useDashboard } from '../hooks/useDashboard'
+import { useAgentFeed } from '../hooks/useAgentFeed'
+import Toast from '../components/shared/Toast'
 
 const EpiGuardContext = createContext(null)
 
 export function EpiGuardProvider({ children }) {
-  const dashboard = useDashboard(30000)
+  const [toast, setToast] = useState({ message: '', visible: false })
+
+  const showToast = useCallback((message) => {
+    setToast({ message, visible: true })
+    setTimeout(() => setToast({ message: '', visible: false }), 3000)
+  }, [])
+
+  const onReconnected = useCallback(() => {
+    showToast('Connexion API rétablie')
+  }, [showToast])
+
+  const dashboard = useDashboard(30000, onReconnected)
+  const agentFeed = useAgentFeed(20000)
 
   const value = useMemo(
     () => ({
@@ -12,14 +26,23 @@ export function EpiGuardProvider({ children }) {
       dashboardLoading: dashboard.loading,
       dashboardError: dashboard.error,
       refreshDashboard: dashboard.refresh,
-      online: dashboard.online,
+      apiConnected: dashboard.apiConnected,
+      isDemo: dashboard.isDemo,
       alertesCount: dashboard.data?.alertes_actives ?? 0,
+      showToast,
+      feedItems: agentFeed.feedItems,
+      feedHasActivity: agentFeed.hasActivity,
+      addFeedItem: agentFeed.addFeedItem,
+      refreshFeed: agentFeed.refresh,
     }),
-    [dashboard],
+    [dashboard, showToast, agentFeed],
   )
 
   return (
-    <EpiGuardContext.Provider value={value}>{children}</EpiGuardContext.Provider>
+    <EpiGuardContext.Provider value={value}>
+      {children}
+      <Toast message={toast.message} visible={toast.visible} variant="success" />
+    </EpiGuardContext.Provider>
   )
 }
 

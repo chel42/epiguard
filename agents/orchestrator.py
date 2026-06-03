@@ -54,8 +54,78 @@ class EpiGuardOrchestrator:
         self.session_service = InMemorySessionService()
         self._sessions: dict[str, list[dict]] = {}
         self._last_triage: dict[str, dict] = {}
+        self._agent_enabled = {
+            "triage": True,
+            "contact": True,
+            "stock": True,
+            "report": True,
+        }
+        self._agent_activity: dict[str, dict] = {
+            "triage": {"action": "En attente", "tasks_today": 0, "last_active": None},
+            "contact": {"action": "Surveillance contacts", "tasks_today": 0, "last_active": None},
+            "stock": {"action": "Prêt", "tasks_today": 0, "last_active": None},
+            "report": {"action": "Rapport J disponible", "tasks_today": 0, "last_active": None},
+        }
 
         print("[Orchestrator] EpiGuard initialisé — 4 agents prêts")
+
+    def _touch_agent(self, agent_id: str, action: str):
+        now = datetime.now().isoformat()
+        meta = self._agent_activity.get(agent_id, {})
+        meta["action"] = action
+        meta["tasks_today"] = meta.get("tasks_today", 0) + 1
+        meta["last_active"] = now
+        self._agent_activity[agent_id] = meta
+
+    def _agent_status(self, agent_id: str) -> str:
+        if not self._agent_enabled.get(agent_id, True):
+            return "idle"
+        last = self._agent_activity.get(agent_id, {}).get("last_active")
+        if not last:
+            return "idle"
+        try:
+            delta = (datetime.now() - datetime.fromisoformat(last)).total_seconds()
+            if delta < 30:
+                return "active"
+        except Exception:
+            pass
+        return "idle"
+
+    def get_agents_state(self) -> list[dict]:
+        catalog = [
+            ("triage", "TriageBot", "stethoscope"),
+            ("contact", "ContactTracer", "map-pin"),
+            ("stock", "StockAlert", "package"),
+            ("report", "ReportBot", "file-text"),
+        ]
+        colors = {
+            "triage": "#EF4444",
+            "contact": "#10B981",
+            "stock": "#F59E0B",
+            "report": "#3B82F6",
+        }
+        out = []
+        for aid, name, icon in catalog:
+            meta = self._agent_activity.get(aid, {})
+            out.append({
+                "id": aid,
+                "name": name,
+                "icon": icon,
+                "color": colors[aid],
+                "enabled": self._agent_enabled.get(aid, True),
+                "status": self._agent_status(aid),
+                "action": meta.get("action", "En attente"),
+                "tasksToday": meta.get("tasks_today", 0),
+            })
+        return out
+
+    def toggle_agent(self, agent_id: str, enabled: bool) -> dict:
+        if agent_id not in self._agent_enabled:
+            raise ValueError(f"Agent inconnu: {agent_id}")
+        self._agent_enabled[agent_id] = enabled
+        if not enabled:
+            self._agent_activity[agent_id]["action"] = "Désactivé"
+        return {"id": agent_id, "enabled": enabled}
 
     # ── Détection d'intention par mots-clés ────────────
 
@@ -85,15 +155,37 @@ class EpiGuardOrchestrator:
     # ── Routage vers le bon agent ─────────────────────
 
     async def _route_to_agent(self, intent: str, message: str, session_id: str) -> dict:
+        disabled_msg = (
+            "Cet agent est désactivé dans le panneau de contrôle. "
+            "Réactivez-le pour reprendre les actions autonomes."
+        )
         if intent == "triage":
+            if not self._agent_enabled.get("triage", True):
+                return self._disabled_agent_response(session_id, "TriageBot", disabled_msg)
             return await self._handle_triage(message, session_id)
         if intent == "contact_tracing":
+            if not self._agent_enabled.get("contact", True):
+                return self._disabled_agent_response(session_id, "ContactTracerBot", disabled_msg)
             return await self._handle_contact_tracing(message, session_id)
         if intent == "stock":
+            if not self._agent_enabled.get("stock", True):
+                return self._disabled_agent_response(session_id, "StockAlertBot", disabled_msg)
             return await self._handle_stock(message, session_id)
         if intent == "rapport":
+            if not self._agent_enabled.get("report", True):
+                return self._disabled_agent_response(session_id, "ReportBot", disabled_msg)
             return await self._handle_rapport(session_id)
         return await self._handle_general(message, session_id)
+
+    def _disabled_agent_response(self, session_id: str, agent: str, reponse: str) -> dict:
+        return {
+            "session_id": session_id,
+            "intent": "agent_desactive",
+            "agent_utilise": agent,
+            "reponse": reponse,
+            "actions_declenchees": [],
+            "donnees": {},
+        }
 
     # ── Handler : Triage ──────────────────────────────
 
@@ -124,6 +216,7 @@ class EpiGuardOrchestrator:
         else:
             reponse = result.get("reponse_agent", "Veuillez fournir plus d'informations.")
 
+        self._touch_agent("triage", f"Triage {result.get('patient_id', 'en cours')}...")
         return {
             "session_id": session_id,
             "intent": "triage",
@@ -173,6 +266,7 @@ class EpiGuardOrchestrator:
         else:
             reponse = result.get("reponse_agent", "Veuillez fournir les informations des contacts.")
 
+        self._touch_agent("contact", f"{result.get('nombre_contacts', 0)} contacts tracés")
         return {
             "session_id": session_id,
             "intent": "contact_tracing",
@@ -203,6 +297,7 @@ class EpiGuardOrchestrator:
             actions.append("requete_stocks")
             donnees = {"reponse_query": reponse}
 
+        self._touch_agent("stock", "Analyse stocks terminée")
         return {
             "session_id": session_id,
             "intent": "stock",
@@ -216,6 +311,7 @@ class EpiGuardOrchestrator:
 
     async def _handle_rapport(self, session_id: str) -> dict:
         result = await self.report_bot.generate_daily_report()
+        self._touch_agent("report", "Rapport quotidien généré")
 
         return {
             "session_id": session_id,
@@ -355,20 +451,36 @@ Réponds toujours en français, de manière professionnelle.""",
 
         try:
             print("[Orchestrator] 1/2 — Analyse des stocks...")
-            results["stocks"] = await self.stock_alert.analyze_stocks()
-            print(
-                f"[Orchestrator] Stocks analysés — "
-                f"{results['stocks']['stocks_critiques']} critiques, "
-                f"{results['stocks']['alertes_creees']} alertes"
-            )
+            if self._agent_enabled.get("stock", True):
+                results["stocks"] = await self.stock_alert.analyze_stocks()
+                self._touch_agent("stock", "Analyse stocks complète")
+            else:
+                results["stocks"] = {"message": "StockAlert désactivé"}
+            stocks = results.get("stocks", {})
+            if stocks.get("stocks_critiques") is not None:
+                print(
+                    f"[Orchestrator] Stocks analysés — "
+                    f"{stocks.get('stocks_critiques', 0)} critiques, "
+                    f"{stocks.get('alertes_creees', 0)} alertes"
+                )
+            else:
+                print(f"[Orchestrator] Stocks — {stocks.get('message', 'ok')}")
         except Exception as e:
             print(f"[Orchestrator] Erreur analyse stocks: {e}")
             results["stocks"] = {"erreur": str(e)}
 
         try:
             print("[Orchestrator] 2/2 — Génération du rapport quotidien...")
-            results["rapport"] = await self.report_bot.generate_daily_report()
-            print(f"[Orchestrator] Rapport {results['rapport']['id_rapport']} généré")
+            if self._agent_enabled.get("report", True):
+                results["rapport"] = await self.report_bot.generate_daily_report()
+                self._touch_agent("report", "Rapport J généré")
+            else:
+                results["rapport"] = {"message": "ReportBot désactivé"}
+            rapport = results.get("rapport", {})
+            if rapport.get("id_rapport"):
+                print(f"[Orchestrator] Rapport {rapport['id_rapport']} généré")
+            else:
+                print(f"[Orchestrator] Rapport — {rapport.get('message', 'ok')}")
         except Exception as e:
             print(f"[Orchestrator] Erreur rapport quotidien: {e}")
             results["rapport"] = {"erreur": str(e)}

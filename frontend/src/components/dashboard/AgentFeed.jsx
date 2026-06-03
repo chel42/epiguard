@@ -1,7 +1,5 @@
-import { motion, AnimatePresence } from 'framer-motion'
 import { Stethoscope, Search, Package, FileText, Brain } from 'lucide-react'
-import { useAgentFeed } from '../../hooks/useAgentFeed'
-import { getAgentStyle } from '../../utils/agentColors'
+import { useEpiGuard } from '../../context/EpiGuardContext'
 
 const agentIcons = {
   TriageBot: Stethoscope,
@@ -11,69 +9,58 @@ const agentIcons = {
   Orchestrator: Brain,
 }
 
-const typeBorder = {
-  alert: 'border-error/40',
-  warning: 'border-tertiary/40',
-  success: 'border-success/40',
-  info: 'border-primary/40',
-}
-
 export default function AgentFeed({ className = '' }) {
-  const { feedItems, isLive } = useAgentFeed()
+  const { feedItems, feedHasActivity } = useEpiGuard()
+  const isLive = feedHasActivity && feedItems.length > 0
 
   return (
-    <div className={`flex flex-col h-full min-h-[280px] glass-panel ${className}`}>
-      <div className="px-4 lg:px-6 py-4 border-b border-outline-variant flex items-center justify-between">
-        <h3 className="label-caps text-primary tracking-widest">Agent Activity</h3>
+    <div className={`flex flex-col h-full min-h-0 ${className}`}>
+      <div
+        className="px-4 py-3 mx-2 mt-2 rounded-tactical border-b-0 border flex items-center justify-between flex-shrink-0"
+        style={{ borderColor: 'var(--color-border)', backgroundColor: 'rgba(15,22,41,0.6)' }}
+      >
+        <h3 className="label-caps text-primary tracking-widest text-[11px]">Agent Activity</h3>
         <div className="flex items-center gap-2">
           <span
-            className={`w-2 h-2 rounded-full ${isLive ? 'bg-success sonar-effect text-success' : 'bg-outline'}`}
+            className={`w-2 h-2 rounded-full flex-shrink-0 ${
+              isLive ? 'bg-success sonar-effect text-success' : 'bg-outline'
+            }`}
           />
-          <span className="data-mono text-xs text-success uppercase">
-            {isLive ? 'Live feed' : 'Pause'}
+          <span
+            className="data-mono text-[10px] uppercase"
+            style={{ color: isLive ? 'var(--color-success)' : 'var(--color-muted)' }}
+          >
+            {isLive ? 'En direct' : 'En attente'}
           </span>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto scrollbar-thin p-4 lg:p-6 space-y-3 max-h-[400px] lg:max-h-none">
-        <AnimatePresence initial={false}>
-          {feedItems.length === 0 ? (
-            <p className="text-sm text-on-surface-variant text-center py-8 font-sans">
-              Aucune activité récente
-            </p>
-          ) : (
-            feedItems.map((item) => {
-              const style = getAgentStyle(item.agent)
-              const IconComp = agentIcons[item.agent] || Brain
-              return (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, y: -16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                  className={`flex gap-4 p-4 panel-card-low group hover:border-primary/50 transition-colors border ${typeBorder[item.type] || typeBorder.info}`}
-                >
-                  <div
-                    className={`w-12 h-12 flex-shrink-0 flex items-center justify-center border ${style.bg} ${style.border}`}
-                  >
-                    <IconComp size={22} className={style.text} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between mb-1 gap-2">
-                      <span className={`label-caps text-[10px] ${style.text}`}>
-                        {item.agent?.toUpperCase?.() || item.agent}
-                      </span>
-                      <span className="data-mono text-[10px] text-on-surface-variant flex-shrink-0">
-                        {item.timestamp}
-                      </span>
-                    </div>
-                    <p className="text-sm text-on-surface leading-snug">{item.action}</p>
-                  </div>
-                </motion.div>
-              )
-            })
-          )}
-        </AnimatePresence>
+
+      <div className="flex-1 overflow-y-auto scrollbar-thin min-h-0 px-2 pb-2">
+        {feedItems.map((item) => {
+          const IconComp = agentIcons[item.agent] || Brain
+          return (
+            <div
+              key={item.id}
+              className={`flex items-start gap-2 px-3 py-2 border-b border-l-2 hover:bg-surface-container-high/50 transition-colors duration-200 ${item.borderClass || 'border-l-[var(--color-primary)]'}`}
+              style={{ borderBottomColor: 'var(--color-border)' }}
+            >
+              <IconComp size={16} className="flex-shrink-0 mt-0.5 text-on-surface-variant" />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs leading-snug">
+                  <span className="font-semibold text-on-surface">{item.agent}</span>
+                  <span className="text-on-surface-variant"> · </span>
+                  <span className="text-on-surface-variant">{item.action}</span>
+                </p>
+              </div>
+              <span
+                className="text-[11px] italic flex-shrink-0"
+                style={{ color: 'var(--color-muted)' }}
+              >
+                {item.timestamp}
+              </span>
+            </div>
+          )
+        })}
       </div>
     </div>
   )
