@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { sendChat } from '../services/api'
+import { useOutbreak } from './OutbreakContext'
 import {
   createConversation,
   createWelcomeMessages,
@@ -17,6 +18,7 @@ function sortByRecent(conversations) {
 }
 
 export function ChatSessionsProvider({ children }) {
+  const { outbreakId } = useOutbreak()
   const [state, setState] = useState(getInitialState)
   const [isLoading, setIsLoading] = useState(false)
 
@@ -109,7 +111,7 @@ export function ChatSessionsProvider({ children }) {
       const sid = conversations.find((c) => c.id === activeId)?.sessionId ?? sessionId
 
       try {
-        const result = await sendChat(trimmed, sid)
+        const result = await sendChat(trimmed, sid, outbreakId)
         const agentMsg = {
           id: `a-${Date.now()}`,
           role: 'agent',
@@ -144,7 +146,7 @@ export function ChatSessionsProvider({ children }) {
         setIsLoading(false)
       }
     },
-    [isLoading, activeId, conversations, sessionId, patchActiveConversation],
+    [isLoading, activeId, conversations, sessionId, patchActiveConversation, outbreakId],
   )
 
   const value = useMemo(

@@ -1,0 +1,33 @@
+{
+  "id_protocole": "PROT-DENGUE-001",
+  "maladie": "Dengue",
+  "version": "2024",
+  "source": "OMS",
+  "symptomes_principaux": [
+    "fièvre élevée soudaine",
+    "douleurs articulaires intenses",
+    "éruptions cutanées",
+    "maux de tête",
+    "douleurs rétro-orbitaires",
+    "nausées"
+  ],
+  "criteres_isolement": "Surveillance rapprochée si signes d'alarme (hémorragies, chute plaquettes)",
+  "niveau_epi_requis": "Niveau 1 (protection moustique, gants si contact sang)",
+  "periode_incubation_jours": 7,
+  "duree_surveillance_contacts_jours": 7,
+  "taux_letalite": "<1% (forme classique), jusqu'à 20% (dengue sévère)",
+  "r0_defaut": 2.5,
+  "r0_intervention_defaut": 1.0,
+  "mesures_urgentes": [
+    "Surveillance signes d'alarme",
+    "Pas d'AINS ni aspirine",
+    "Hydratation",
+    "Lutte anti-vectorielle"
+  ],
+  "score_risque": {
+    "ÉLEVÉ": "signes d'alarme (saignements, douleur abdominale, vomissements persistants)",
+    "MOYEN": "fièvre + 3 symptômes sans signes d'alarme",
+    "FAIBLE": "fièvre isolée ou symptômes légers"
+  },
+  "stocks_cles": ["Paracétamol", "SRO", "Moustiquaires imprégnées", "Tests rapides dengue"]
+}

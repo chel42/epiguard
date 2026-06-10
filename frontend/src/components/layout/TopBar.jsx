@@ -10,11 +10,51 @@ const PAGE_COMMANDS = {
   '/alertes': 'ALERTES ACTIVES',
 }
 
+const STATUT_LABELS = {
+  epidemie_active: 'épidémie active',
+  alerte: 'alerte',
+  surveillance: 'surveillance',
+  terminee: 'terminée',
+}
+
+function outbreakBadgeStyle(statut) {
+  if (statut === 'epidemie_active') {
+    return {
+      bg: 'var(--color-error-bg)',
+      border: 'rgba(239,68,68,0.3)',
+      color: 'var(--color-error)',
+      pulse: true,
+    }
+  }
+  if (statut === 'alerte') {
+    return {
+      bg: 'rgba(245,158,11,0.12)',
+      border: 'rgba(245,158,11,0.35)',
+      color: 'var(--color-warning)',
+      pulse: false,
+    }
+  }
+  return {
+    bg: 'rgba(59,130,246,0.12)',
+    border: 'rgba(59,130,246,0.3)',
+    color: 'var(--color-primary)',
+    pulse: false,
+  }
+}
+
 export default function TopBar({ onMenuClick }) {
   const { pathname } = useLocation()
-  const { apiConnected } = useEpiGuard()
+  const { apiConnected, activeOutbreak } = useEpiGuard()
   const pageCommand = PAGE_COMMANDS[pathname] || 'EPIGUARD'
   const [time, setTime] = useState(() => formatClock())
+
+  const ob = activeOutbreak || {}
+  const siteLabel = ob.site_name && ob.ville
+    ? `${ob.site_name} — ${ob.ville}`
+    : 'Site non configuré'
+  const pathogene = ob.pathogene || 'Épidémie'
+  const statut = STATUT_LABELS[ob.statut] || ob.statut || 'active'
+  const badge = outbreakBadgeStyle(ob.statut)
 
   useEffect(() => {
     const id = setInterval(() => setTime(formatClock()), 1000)
@@ -42,10 +82,11 @@ export default function TopBar({ onMenuClick }) {
           style={{ backgroundColor: 'var(--color-border)' }}
         />
         <span
-          className="hidden md:block text-[13px] whitespace-nowrap"
+          className="hidden md:block text-[13px] whitespace-nowrap truncate max-w-[200px] lg:max-w-none"
           style={{ color: 'var(--color-muted)', fontFamily: 'Inter, sans-serif' }}
+          title={siteLabel}
         >
-          Hôpital Central — Brazzaville
+          {siteLabel}
         </span>
       </div>
 
@@ -59,14 +100,17 @@ export default function TopBar({ onMenuClick }) {
       <div className="header-right">
         <div
           className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-tactical border"
-          style={{ backgroundColor: 'var(--color-error-bg)', borderColor: 'rgba(239,68,68,0.3)' }}
+          style={{ backgroundColor: badge.bg, borderColor: badge.border }}
+          title={`${pathogene} — ${statut}`}
         >
-          <span className="w-2 h-2 rounded-full bg-[var(--color-error)] sonar-effect text-[var(--color-error)]" />
+          {badge.pulse && (
+            <span className="w-2 h-2 rounded-full bg-[var(--color-error)] sonar-effect text-[var(--color-error)]" />
+          )}
           <span
             className="font-mono text-[11px] font-bold uppercase whitespace-nowrap"
-            style={{ color: 'var(--color-error)' }}
+            style={{ color: badge.color }}
           >
-            Ebola actif
+            {pathogene} — {statut}
           </span>
         </div>
 

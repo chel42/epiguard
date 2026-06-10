@@ -29,8 +29,15 @@ SEUIL_JOURS_FAIBLE = 14
 
 class StockAlertBot:
 
-    def __init__(self):
+    def __init__(self, outbreak: dict | None = None):
+        self.outbreak = outbreak or {}
         self.session_service = InMemorySessionService()
+
+    def configure_for_outbreak(self, outbreak: dict) -> None:
+        self.outbreak = outbreak or {}
+
+    def _pathogen_label(self) -> str:
+        return self.outbreak.get("pathogene", "épidémie en cours")
 
     # ── Récupération de tous les stocks ────────────────
 
@@ -236,7 +243,7 @@ class StockAlertBot:
                 model=MODEL_ID,
                 instruction=f"""Tu es StockAlertBot, agent logistique IA du système EpiGuard.
 Tu réponds aux questions sur les stocks médicaux d'urgence
-(EPI, vaccins, consommables) pour la gestion épidémique Ebola/Mpox.
+(EPI, vaccins, consommables) pour la gestion épidémique {self._pathogen_label()}.
 
 ═══ STOCKS ACTUELS ═══
 {stocks_json}

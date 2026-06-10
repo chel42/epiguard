@@ -1,0 +1,32 @@
+{
+  "id_protocole": "PROT-MPOX-001",
+  "maladie": "Mpox",
+  "version": "2024",
+  "source": "OMS",
+  "symptomes_principaux": [
+    "fièvre",
+    "ganglions lymphatiques enflés",
+    "éruptions cutanées",
+    "lésions vésiculaires",
+    "fatigue",
+    "douleurs musculaires"
+  ],
+  "criteres_isolement": "Isolement si éruptions + fièvre + contact confirmé",
+  "niveau_epi_requis": "Niveau 2 (masque FFP2, gants, blouse)",
+  "periode_incubation_jours": 21,
+  "duree_surveillance_contacts_jours": 21,
+  "taux_letalite": "1-10%",
+  "r0_defaut": 1.4,
+  "r0_intervention_defaut": 0.6,
+  "mesures_urgentes": [
+    "Isolement du patient",
+    "Traçage contacts 21 jours",
+    "Vaccination post-exposition si disponible"
+  ],
+  "score_risque": {
+    "ÉLEVÉ": "éruptions + fièvre + contact confirmé",
+    "MOYEN": "éruptions ou fièvre + exposition possible",
+    "FAIBLE": "symptômes isolés sans exposition"
+  },
+  "stocks_cles": ["Masques FFP2", "Gants nitrile", "Vaccin Mpox (MVA-BN)", "Blouses jetables"]
+}

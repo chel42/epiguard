@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Shield, LayoutDashboard, MessageCircle, Package, AlertTriangle, X } from 'lucide-react'
 import { useEpiGuard } from '../../context/EpiGuardContext'
+import { useOutbreak } from '../../context/OutbreakContext'
 import AgentControlPanel from './AgentControlPanel'
 
 const tabs = [
@@ -14,6 +15,10 @@ const tabs = [
 
 export default function NavDrawer({ open, onClose }) {
   const { alertesCount, apiConnected } = useEpiGuard()
+  const { outbreaks, activeOutbreak, switchOutbreak } = useOutbreak()
+  const siteLabel = activeOutbreak?.site_name && activeOutbreak?.ville
+    ? `${activeOutbreak.site_name} — ${activeOutbreak.ville}`
+    : 'Site non configuré'
   const touchStart = useRef(null)
 
   useEffect(() => {
@@ -57,8 +62,23 @@ export default function NavDrawer({ open, onClose }) {
                   <span className="font-display font-bold text-white uppercase">EpiGuard</span>
                 </div>
                 <p className="text-[13px] mt-2" style={{ color: 'var(--color-muted)' }}>
-                  Hôpital Central — Brazzaville
+                  {siteLabel}
                 </p>
+                {outbreaks.length > 1 && (
+                  <select
+                    className="mt-2 w-full text-[12px] rounded-tactical px-2 py-1.5 border bg-surface-container"
+                    style={{ borderColor: 'var(--color-border)', color: 'var(--color-on-surface)' }}
+                    value={activeOutbreak?.id_outbreak || ''}
+                    onChange={(e) => switchOutbreak(e.target.value)}
+                    aria-label="Changer d'épidémie"
+                  >
+                    {outbreaks.map((ob) => (
+                      <option key={ob.id_outbreak} value={ob.id_outbreak}>
+                        {ob.pathogene} — {ob.ville}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
               <button type="button" onClick={onClose} className="min-h-touch min-w-touch flex items-center justify-center text-on-surface-variant">
                 <X size={22} />
@@ -98,7 +118,7 @@ export default function NavDrawer({ open, onClose }) {
                   <span className={`w-2 h-2 rounded-full ${apiConnected ? 'bg-success' : 'bg-error'}`} />
                   {apiConnected ? 'API connectée' : 'API déconnectée'}
                 </span>
-                <span>v1.0.0</span>
+                <span>v2.0.0</span>
               </div>
             </div>
           </motion.aside>

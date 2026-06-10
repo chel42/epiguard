@@ -2,10 +2,11 @@ import { Fragment, useCallback, useEffect, useState } from 'react'
 import { GoogleMap, useJsApiLoader, Marker, Circle, InfoWindow } from '@react-google-maps/api'
 import { Plus, Minus } from 'lucide-react'
 import { getPatients } from '../../services/api'
+import { useOutbreak } from '../../context/OutbreakContext'
 import { DEMO_MAP_PATIENTS } from '../../constants/demoData'
 import LoadingSpinner from '../shared/LoadingSpinner'
 
-const BRAZZAVILLE = { lat: -4.2634, lng: 15.2832 }
+const DEFAULT_CENTER = { lat: -4.2634, lng: 15.2832 }
 const MAP_CONTAINER = { width: '100%', height: '100%' }
 
 const darkMapStyles = [
@@ -17,15 +18,17 @@ const darkMapStyles = [
   { featureType: 'poi', stylers: [{ visibility: 'off' }] },
 ]
 
-const mapOptions = {
-  zoom: 13,
-  center: BRAZZAVILLE,
+function buildMapOptions(center, zoom) {
+  return {
+  zoom: zoom || 13,
+  center: center || DEFAULT_CENTER,
   disableDefaultUI: true,
   zoomControl: false,
   mapTypeControl: false,
   streetViewControl: false,
   fullscreenControl: false,
   styles: darkMapStyles,
+}
 }
 
 function parseCoords(patient) {
@@ -37,10 +40,18 @@ function parseCoords(patient) {
   let hash = 0
   for (const c of patient.id_patient || '') hash = (hash << 5) - hash + c.charCodeAt(0)
   const off = ((hash % 100) - 50) / 1200
-  return { lat: BRAZZAVILLE.lat + off, lng: BRAZZAVILLE.lng + off * 0.9 }
+  return { lat: DEFAULT_CENTER.lat + off, lng: DEFAULT_CENTER.lng + off * 0.9 }
 }
 
 export default function EpiMap({ className = '', apiUnavailable = false }) {
+  const { activeOutbreak, outbreakId } = useOutbreak()
+  const mapCenter = {
+    lat: activeOutbreak?.latitude ?? DEFAULT_CENTER.lat,
+    lng: activeOutbreak?.longitude ?? DEFAULT_CENTER.lng,
+  }
+  const mapZoom = activeOutbreak?.zoom ?? 13
+  const mapOptions = buildMapOptions(mapCenter, mapZoom)
+
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY
   const { isLoaded, loadError } = useJsApiLoader({
     googleMapsApiKey: apiKey || '',
@@ -53,7 +64,7 @@ export default function EpiMap({ className = '', apiUnavailable = false }) {
 
   const loadPatients = useCallback(async () => {
     try {
-      const data = await getPatients()
+      const data = await getPatients(outbreakId)
       const list = data.patients || []
       if (list.length > 0) {
         setPatients(list)
@@ -69,7 +80,7 @@ export default function EpiMap({ className = '', apiUnavailable = false }) {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [outbreakId])
 
   useEffect(() => {
     setLoading(true)
@@ -77,6 +88,13 @@ export default function EpiMap({ className = '', apiUnavailable = false }) {
     const id = setInterval(loadPatients, 60000)
     return () => clearInterval(id)
   }, [loadPatients])
+
+  useEffect(() => {
+    if (map) {
+      map.panTo(mapCenter)
+      map.setZoom(mapZoom)
+    }
+  }, [map, mapCenter.lat, mapCenter.lng, mapZoom])
 
   const handleZoom = (delta) => {
     if (!map) return

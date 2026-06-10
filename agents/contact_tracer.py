@@ -23,17 +23,36 @@ if _gemini_key:
 
 APP_NAME = "epiguard"
 MODEL_ID = "gemini-2.5-flash"
-PERIODE_INCUBATION = 21
+DEFAULT_INCUBATION = 21
 
 
 class ContactTracerBot:
 
-    def __init__(self):
+    def __init__(self, outbreak: dict | None = None):
+        self.outbreak = outbreak or {}
         self.session_service = InMemorySessionService()
         self._contacts_enregistres: list[dict] = []
         self._id_patient_source: str = ""
         self._zones_affectees: set[str] = set()
         self._alerte_creee = False
+        self._id_outbreak: str | None = None
+
+    def configure_for_outbreak(self, outbreak: dict) -> None:
+        self.outbreak = outbreak or {}
+
+    def _incubation_days(self) -> int:
+        return int(
+            self.outbreak.get("periode_incubation_jours")
+            or self.outbreak.get("duree_surveillance_contacts_jours")
+            or DEFAULT_INCUBATION
+        )
+
+    def _pathogen_label(self, patient_info: dict) -> str:
+        return (
+            patient_info.get("pathogene")
+            or self.outbreak.get("pathogene")
+            or "pathogène en cours"
+        )
 
     # ── Construction de l'agent avec contexte patient ──
 
@@ -50,7 +69,7 @@ spécialisé dans le traçage des contacts épidémiologiques.
 ═══ TA MISSION ═══
 Identifier et collecter les informations de TOUS les contacts
 du patient source ci-dessus, pour briser la chaîne de transmission
-d'Ebola / Mpox.
+de {self._pathogen_label(patient_info)}.
 
 ═══ INFORMATIONS À COLLECTER PAR CONTACT ═══
 Pour chaque contact, tu dois obtenir :
@@ -66,7 +85,7 @@ Pour chaque contact, tu dois obtenir :
 
 ═══ RÈGLES ═══
 - Pose les questions clairement, une par une.
-- La période de surveillance est de {PERIODE_INCUBATION} jours.
+- La période de surveillance est de {self._incubation_days()} jours.
 - Demande s'il y a d'autres contacts après chaque enregistrement.
 
 ═══ FORMAT DE SORTIE ═══
@@ -132,15 +151,14 @@ IMPORTANT :
 
     # ── Calcul des jours de surveillance restants ──────
 
-    @staticmethod
-    def _calculer_jours_restants(date_exposition_str: str) -> int:
+    def _calculer_jours_restants(self, date_exposition_str: str) -> int:
         try:
             date_expo = datetime.strptime(date_exposition_str, "%Y-%m-%d")
         except (ValueError, TypeError):
             date_expo = datetime.now()
 
         jours_ecoules = (datetime.now() - date_expo).days
-        restants = PERIODE_INCUBATION - jours_ecoules
+        restants = self._incubation_days() - jours_ecoules
         return max(restants, 0)
 
     # ── Sauvegarde d'un contact dans MongoDB ───────────
@@ -166,6 +184,7 @@ IMPORTANT :
 
         contact = {
             "id_contact": contact_id,
+            "id_outbreak": self._id_outbreak,
             "id_patient_source": id_patient_source,
             "nom": contact_data.get("nom", "Inconnu"),
             "age": contact_data.get("age", 0),
@@ -200,6 +219,7 @@ IMPORTANT :
     def _create_alerte_symptomes(self, contact_id: str, contact: dict, id_patient_source: str):
         alerte = {
             "id_alerte": self._generate_alerte_id(),
+            "id_outbreak": self._id_outbreak,
             "type": "contact_symptomatique",
             "priorite": "URGENTE",
             "message": (
@@ -216,7 +236,12 @@ IMPORTANT :
 
     # ── Point d'entrée principal ───────────────────────
 
-    async def run_tracing(self, id_patient: str, messages: list) -> dict:
+    async def run_tracing(
+        self,
+        id_patient: str,
+        messages: list,
+        id_outbreak: str | None = None,
+    ) -> dict:
         """Lance le traçage des contacts pour un patient source.
 
         Args:
@@ -228,6 +253,7 @@ IMPORTANT :
             intermédiaire si la collecte n'est pas terminée.
         """
         self._id_patient_source = id_patient
+        self._id_outbreak = id_outbreak
         self._contacts_enregistres = []
         self._zones_affectees = set()
         self._alerte_creee = False

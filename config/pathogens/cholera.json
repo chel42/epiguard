@@ -1,0 +1,32 @@
+{
+  "id_protocole": "PROT-CHOLERA-001",
+  "maladie": "Choléra",
+  "version": "2024",
+  "source": "OMS",
+  "symptomes_principaux": [
+    "diarrhée aqueuse profuse",
+    "vomissements",
+    "déshydratation rapide",
+    "crampes musculaires",
+    "fièvre légère"
+  ],
+  "criteres_isolement": "Isolement hydrique si diarrhée profuse en zone épidémique",
+  "niveau_epi_requis": "Niveau 1 (gants, blouse, protection contact)",
+  "periode_incubation_jours": 5,
+  "duree_surveillance_contacts_jours": 5,
+  "taux_letalite": "1-3% si traité, jusqu'à 50% sans traitement",
+  "r0_defaut": 1.8,
+  "r0_intervention_defaut": 0.5,
+  "mesures_urgentes": [
+    "Réhydratation orale/intraveineuse immédiate",
+    "Isolement sanitaire",
+    "Traitement antibiotique selon protocole",
+    "Surveillance des sources d'eau"
+  ],
+  "score_risque": {
+    "ÉLEVÉ": "diarrhée profuse + déshydratation sévère",
+    "MOYEN": "diarrhée profuse sans signes de choc",
+    "FAIBLE": "symptômes digestifs légers"
+  },
+  "stocks_cles": ["SRO (sels de réhydratation orale)", "Ringer lactate", "Doxycycline", "Gants nitrile"]
+}

@@ -201,17 +201,284 @@ def traiter_alerte(id_alerte: str) -> bool:
         raise RuntimeError(f"Erreur mise à jour alerte {id_alerte}: {e}")
 
 
-def get_alertes_actives() -> list[dict]:
-    """Retourne toutes les alertes non traitées, triées par priorité."""
+# ──────────────────────────────────────
+#  RAPPORTS
+# ──────────────────────────────────────
+
+def create_rapport(rapport: dict) -> str:
+    """Insère un nouveau rapport et retourne son id_rapport."""
+    try:
+        db = get_database()
+        rapport.setdefault("date_rapport", datetime.now())
+        rapport.setdefault("statut", "brouillon")
+        db.rapports.insert_one(rapport)
+        return rapport["id_rapport"]
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur création rapport: {e}")
+
+
+# ──────────────────────────────────────
+#  OUTBREAKS (épidémies)
+# ──────────────────────────────────────
+
+def _outbreak_filter(id_outbreak: Optional[str]) -> dict:
+    if id_outbreak:
+        return {"id_outbreak": id_outbreak}
+    return {}
+
+
+def get_outbreak(id_outbreak: str) -> Optional[dict]:
+    try:
+        db = get_database()
+        return db.outbreaks.find_one({"id_outbreak": id_outbreak}, {"_id": 0})
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur récupération outbreak {id_outbreak}: {e}")
+
+
+def get_active_outbreak() -> Optional[dict]:
+    try:
+        db = get_database()
+        active = db.outbreaks.find_one({"est_active": True}, {"_id": 0})
+        if active:
+            return active
+        return db.outbreaks.find_one({}, {"_id": 0})
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur récupération outbreak actif: {e}")
+
+
+def list_outbreaks(statut: Optional[str] = None) -> list[dict]:
+    try:
+        db = get_database()
+        query = {}
+        if statut:
+            query["statut"] = statut
+        return list(db.outbreaks.find(query, {"_id": 0}).sort("date_debut", -1))
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur liste outbreaks: {e}")
+
+
+def create_outbreak(outbreak: dict) -> str:
+    try:
+        db = get_database()
+        outbreak.setdefault("date_debut", datetime.now())
+        outbreak.setdefault("est_active", False)
+        outbreak.setdefault("statut", "surveillance")
+        db.outbreaks.insert_one(outbreak)
+        return outbreak["id_outbreak"]
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur création outbreak: {e}")
+
+
+def set_active_outbreak(id_outbreak: str) -> bool:
+    try:
+        db = get_database()
+        db.outbreaks.update_many({}, {"$set": {"est_active": False}})
+        result = db.outbreaks.update_one(
+            {"id_outbreak": id_outbreak},
+            {"$set": {"est_active": True}},
+        )
+        return result.modified_count > 0
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur activation outbreak {id_outbreak}: {e}")
+
+
+def upsert_protocole(protocole: dict) -> str:
+    try:
+        db = get_database()
+        maladie = protocole.get("maladie")
+        db.protocoles_oms.update_one(
+            {"maladie": maladie},
+            {"$set": protocole},
+            upsert=True,
+        )
+        return protocole.get("id_protocole", maladie)
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur upsert protocole {protocole.get('maladie')}: {e}")
+
+
+def list_protocoles() -> list[dict]:
+    try:
+        db = get_database()
+        return list(db.protocoles_oms.find({}, {"_id": 0}))
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur liste protocoles: {e}")
+
+
+# ──────────────────────────────────────
+#  CASES (dossiers partagés)
+# ──────────────────────────────────────
+
+def create_case(case: dict) -> str:
+    try:
+        db = get_database()
+        case.setdefault("date_creation", datetime.now())
+        case.setdefault("statut", "ouvert")
+        case.setdefault("agents_impliques", [])
+        db.cases.insert_one(case)
+        return case["id_case"]
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur création case: {e}")
+
+
+def get_case(id_case: str) -> Optional[dict]:
+    try:
+        db = get_database()
+        return db.cases.find_one({"id_case": id_case}, {"_id": 0})
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur récupération case {id_case}: {e}")
+
+
+def get_case_by_session(session_id: str, id_outbreak: Optional[str] = None) -> Optional[dict]:
+    try:
+        db = get_database()
+        query = {"session_id": session_id, "statut": "ouvert"}
+        if id_outbreak:
+            query["id_outbreak"] = id_outbreak
+        return db.cases.find_one(query, {"_id": 0})
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur récupération case session {session_id}: {e}")
+
+
+def update_case(id_case: str, fields: dict) -> bool:
+    try:
+        db = get_database()
+        result = db.cases.update_one({"id_case": id_case}, {"$set": fields})
+        return result.modified_count > 0
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur mise à jour case {id_case}: {e}")
+
+
+def list_cases(id_outbreak: Optional[str] = None, limit: int = 50) -> list[dict]:
+    try:
+        db = get_database()
+        query = _outbreak_filter(id_outbreak)
+        return list(
+            db.cases.find(query, {"_id": 0})
+            .sort("date_creation", -1)
+            .limit(limit)
+        )
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur liste cases: {e}")
+
+
+# ──────────────────────────────────────
+#  EVENTS (bus multi-agent)
+# ──────────────────────────────────────
+
+def create_event(event: dict) -> str:
+    try:
+        db = get_database()
+        event.setdefault("date_event", datetime.now())
+        event.setdefault("traite", False)
+        db.events.insert_one(event)
+        return event["id_event"]
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur création event: {e}")
+
+
+def get_unprocessed_events(
+    id_outbreak: Optional[str] = None,
+    limit: int = 50,
+) -> list[dict]:
+    try:
+        db = get_database()
+        query = {"traite": False}
+        if id_outbreak:
+            query["id_outbreak"] = id_outbreak
+        return list(
+            db.events.find(query, {"_id": 0})
+            .sort("date_event", 1)
+            .limit(limit)
+        )
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur récupération events: {e}")
+
+
+def mark_event_processed(id_event: str) -> bool:
+    try:
+        db = get_database()
+        result = db.events.update_one(
+            {"id_event": id_event},
+            {"$set": {"traite": True}},
+        )
+        return result.modified_count > 0
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur traitement event {id_event}: {e}")
+
+
+def list_events(
+    id_outbreak: Optional[str] = None,
+    limit: int = 30,
+) -> list[dict]:
+    try:
+        db = get_database()
+        query = _outbreak_filter(id_outbreak)
+        return list(
+            db.events.find(query, {"_id": 0})
+            .sort("date_event", -1)
+            .limit(limit)
+        )
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur liste events: {e}")
+
+
+# ──────────────────────────────────────
+#  SESSIONS (mémoire persistante chat)
+# ──────────────────────────────────────
+
+def get_session(session_id: str, id_outbreak: Optional[str] = None) -> Optional[dict]:
+    try:
+        db = get_database()
+        query = {"session_id": session_id}
+        if id_outbreak:
+            query["id_outbreak"] = id_outbreak
+        return db.sessions.find_one(query, {"_id": 0})
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur récupération session {session_id}: {e}")
+
+
+def upsert_session(session_id: str, id_outbreak: str, data: dict) -> None:
+    try:
+        db = get_database()
+        payload = {
+            "session_id": session_id,
+            "id_outbreak": id_outbreak,
+            "updated_at": datetime.now(),
+            **data,
+        }
+        db.sessions.update_one(
+            {"session_id": session_id, "id_outbreak": id_outbreak},
+            {"$set": payload},
+            upsert=True,
+        )
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur upsert session {session_id}: {e}")
+
+
+# ──────────────────────────────────────
+#  REQUÊTES SCOPÉES PAR OUTBREAK
+# ──────────────────────────────────────
+
+def get_patients_by_outbreak(id_outbreak: Optional[str] = None) -> list[dict]:
+    try:
+        db = get_database()
+        query = _outbreak_filter(id_outbreak)
+        return list(db.patients.find(query, {"_id": 0}))
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur patients outbreak: {e}")
+
+
+def get_alertes_actives(id_outbreak: Optional[str] = None) -> list[dict]:
+    """Alertes non traitées, optionnellement filtrées par épidémie."""
     try:
         from config.alert_utils import normalize_priorite_alerte
 
         db = get_database()
         priorite_ordre = {"URGENTE": 0, "HAUTE": 1, "MOYENNE": 2, "BASSE": 3}
-        alertes = list(db.alertes.find(
-            {"statut": "non_traitee"},
-            {"_id": 0},
-        ))
+        query = {"statut": "non_traitee"}
+        if id_outbreak:
+            query["id_outbreak"] = id_outbreak
+        alertes = list(db.alertes.find(query, {"_id": 0}))
         seen = set()
         deduped = []
         for a in alertes:
@@ -227,22 +494,24 @@ def get_alertes_actives() -> list[dict]:
         raise RuntimeError(f"Erreur récupération alertes actives: {e}")
 
 
-def count_alertes_actives() -> int:
-    """Nombre d'alertes actives uniques (aligné sur GET /alertes et l'UI)."""
-    return len(get_alertes_actives())
+def count_alertes_actives(id_outbreak: Optional[str] = None) -> int:
+    return len(get_alertes_actives(id_outbreak=id_outbreak))
 
 
-# ──────────────────────────────────────
-#  RAPPORTS
-# ──────────────────────────────────────
-
-def create_rapport(rapport: dict) -> str:
-    """Insère un nouveau rapport et retourne son id_rapport."""
+def get_dashboard_stats(id_outbreak: Optional[str] = None) -> dict:
     try:
         db = get_database()
-        rapport.setdefault("date_rapport", datetime.now())
-        rapport.setdefault("statut", "brouillon")
-        db.rapports.insert_one(rapport)
-        return rapport["id_rapport"]
+        pf = _outbreak_filter(id_outbreak)
+        patients = db.patients.count_documents(pf)
+        contacts = db.contacts.count_documents({**pf, "statut_suivi": "en_surveillance"})
+        stocks = db.stocks.count_documents(
+            {**pf, "niveau_alerte": {"$in": ["CRITIQUE", "FAIBLE"]}},
+        )
+        return {
+            "patients_actifs": patients,
+            "contacts_surveillance": contacts,
+            "stocks_critiques": stocks,
+            "alertes_actives": count_alertes_actives(id_outbreak),
+        }
     except PyMongoError as e:
-        raise RuntimeError(f"Erreur création rapport: {e}")
+        raise RuntimeError(f"Erreur stats dashboard: {e}")

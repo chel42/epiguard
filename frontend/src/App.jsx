@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { EpiGuardProvider } from './context/EpiGuardContext'
+import { OutbreakProvider } from './context/OutbreakContext'
 import ErrorBoundary from './components/shared/ErrorBoundary'
 import AppShell from './components/layout/AppShell'
 import Dashboard from './pages/Dashboard'
@@ -10,7 +11,8 @@ import Alerts from './pages/Alerts'
 export default function App() {
   return (
     <ErrorBoundary>
-      <EpiGuardProvider>
+      <OutbreakProvider>
+        <EpiGuardProvider>
         <BrowserRouter>
           <Routes>
             <Route element={<AppShell />}>
@@ -21,7 +23,8 @@ export default function App() {
             </Route>
           </Routes>
         </BrowserRouter>
-      </EpiGuardProvider>
+        </EpiGuardProvider>
+      </OutbreakProvider>
     </ErrorBoundary>
   )
 }

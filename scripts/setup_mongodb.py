@@ -10,6 +10,86 @@ db = client[os.getenv("MONGODB_DB_NAME")]
 
 print("🚀 Configuration MongoDB EpiGuard...\n")
 
+OB_EBOLA = "OB-EBOLA-BZV"
+OB_MPOX = "OB-MPOX-BZV"
+OB_CHOLERA = "OB-CHOLERA-NORD"
+
+# ================================
+# 0. COLLECTION OUTBREAKS
+# ================================
+db.outbreaks.drop()
+db.outbreaks.create_index([("id_outbreak", ASCENDING)], unique=True)
+db.outbreaks.create_index([("est_active", ASCENDING)])
+
+outbreaks = [
+    {
+        "id_outbreak": OB_EBOLA,
+        "pathogene": "Ebola",
+        "id_protocole": "PROT-EBOLA-001",
+        "site_name": "Hôpital Central",
+        "ville": "Brazzaville",
+        "pays": "République du Congo",
+        "region": "Pool",
+        "latitude": -4.2634,
+        "longitude": 15.2832,
+        "zoom": 13,
+        "statut": "epidemie_active",
+        "est_active": True,
+        "r0": 2.1,
+        "r0_intervention": 0.8,
+        "periode_incubation_jours": 21,
+        "duree_surveillance_contacts_jours": 21,
+        "cas_initiaux": 3,
+        "horizon_projection_jours": 21,
+        "date_debut": datetime.now() - timedelta(days=14),
+    },
+    {
+        "id_outbreak": OB_MPOX,
+        "pathogene": "Mpox",
+        "id_protocole": "PROT-MPOX-001",
+        "site_name": "Centre de traitement Mpox",
+        "ville": "Pointe-Noire",
+        "pays": "République du Congo",
+        "region": "Kouilou",
+        "latitude": -4.7692,
+        "longitude": 11.8664,
+        "zoom": 12,
+        "statut": "alerte",
+        "est_active": False,
+        "r0": 1.4,
+        "r0_intervention": 0.6,
+        "periode_incubation_jours": 21,
+        "duree_surveillance_contacts_jours": 21,
+        "cas_initiaux": 2,
+        "horizon_projection_jours": 21,
+        "date_debut": datetime.now() - timedelta(days=7),
+    },
+    {
+        "id_outbreak": OB_CHOLERA,
+        "pathogene": "Choléra",
+        "id_protocole": "PROT-CHOLERA-001",
+        "site_name": "District Sanitaire Nord",
+        "ville": "Ouesso",
+        "pays": "République du Congo",
+        "region": "Sangha",
+        "latitude": 1.6136,
+        "longitude": 16.0517,
+        "zoom": 11,
+        "statut": "surveillance",
+        "est_active": False,
+        "r0": 1.8,
+        "r0_intervention": 0.5,
+        "periode_incubation_jours": 5,
+        "duree_surveillance_contacts_jours": 5,
+        "cas_initiaux": 5,
+        "horizon_projection_jours": 14,
+        "date_debut": datetime.now() - timedelta(days=3),
+    },
+]
+
+db.outbreaks.insert_many(outbreaks)
+print(f"✅ Collection 'outbreaks' créée avec {len(outbreaks)} entrées")
+
 # ================================
 # 1. COLLECTION PATIENTS
 # ================================
@@ -20,6 +100,8 @@ db.patients.create_index([("statut", ASCENDING)])
 patients = [
     {
         "id_patient": "PAT-001",
+        "id_outbreak": OB_EBOLA,
+        "pathogene": "Ebola",
         "nom": "Jean Mokoko",
         "age": 42,
         "sexe": "M",
@@ -36,6 +118,8 @@ patients = [
     },
     {
         "id_patient": "PAT-002",
+        "id_outbreak": OB_EBOLA,
+        "pathogene": "Mpox",
         "nom": "Marie Bouanga",
         "age": 28,
         "sexe": "F",
@@ -52,6 +136,8 @@ patients = [
     },
     {
         "id_patient": "PAT-003",
+        "id_outbreak": OB_MPOX,
+        "pathogene": "Mpox",
         "nom": "Paul Elenga",
         "age": 55,
         "sexe": "M",
@@ -81,6 +167,7 @@ db.contacts.create_index([("statut_suivi", ASCENDING)])
 contacts = [
     {
         "id_contact": "CON-001",
+        "id_outbreak": OB_EBOLA,
         "id_patient_source": "PAT-001",
         "nom": "Sylvie Moukala",
         "age": 38,
@@ -96,6 +183,7 @@ contacts = [
     },
     {
         "id_contact": "CON-002",
+        "id_outbreak": OB_EBOLA,
         "id_patient_source": "PAT-001",
         "nom": "Roger Boundza",
         "age": 45,
@@ -111,6 +199,7 @@ contacts = [
     },
     {
         "id_contact": "CON-003",
+        "id_outbreak": OB_EBOLA,
         "id_patient_source": "PAT-002",
         "nom": "Ange Matsiona",
         "age": 22,
@@ -139,6 +228,7 @@ db.stocks.create_index([("niveau_alerte", ASCENDING)])
 stocks = [
     {
         "id_stock": "STK-001",
+        "id_outbreak": OB_EBOLA,
         "nom": "Combinaisons EPI niveau 4",
         "categorie": "EPI",
         "quantite_actuelle": 45,
@@ -154,6 +244,7 @@ stocks = [
     },
     {
         "id_stock": "STK-002",
+        "id_outbreak": OB_EBOLA,
         "nom": "Gants nitrile stériles",
         "categorie": "EPI",
         "quantite_actuelle": 320,
@@ -169,6 +260,7 @@ stocks = [
     },
     {
         "id_stock": "STK-003",
+        "id_outbreak": OB_EBOLA,
         "nom": "Masques FFP3",
         "categorie": "EPI",
         "quantite_actuelle": 80,
@@ -184,6 +276,7 @@ stocks = [
     },
     {
         "id_stock": "STK-004",
+        "id_outbreak": OB_MPOX,
         "nom": "Vaccin Mpox (MVA-BN)",
         "categorie": "VACCIN",
         "quantite_actuelle": 120,
@@ -199,6 +292,7 @@ stocks = [
     },
     {
         "id_stock": "STK-005",
+        "id_outbreak": OB_EBOLA,
         "nom": "Solution hydroalcoolique",
         "categorie": "HYGIENE",
         "quantite_actuelle": 30,
@@ -328,6 +422,7 @@ db.alertes.drop()
 alertes = [
     {
         "id_alerte": "ALT-001",
+        "id_outbreak": OB_EBOLA,
         "type": "stock_critique",
         "priorite": "HAUTE",
         "message": "Stock CRITIQUE : Combinaisons EPI niveau 4 — 5 jours restants",
@@ -339,6 +434,7 @@ alertes = [
     },
     {
         "id_alerte": "ALT-002",
+        "id_outbreak": OB_EBOLA,
         "type": "nouveau_cas_suspect",
         "priorite": "URGENTE",
         "message": "Nouveau cas suspect Ebola - PAT-001 - Isolement immédiat requis",
@@ -351,6 +447,13 @@ alertes = [
 
 db.alertes.insert_many(alertes)
 print(f"✅ Collection 'alertes' créée avec {len(alertes)} entrées")
+
+# ================================
+# 7. COLLECTIONS MULTI-AGENT
+# ================================
+for coll in ("cases", "events", "sessions"):
+    db[coll].drop()
+    print(f"✅ Collection '{coll}' initialisée")
 
 # ================================
 # RÉSUMÉ FINAL

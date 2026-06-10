@@ -2,10 +2,13 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { getDashboard } from '../services/api'
 import { DEMO_DATA } from '../constants/demoData'
 
-const CACHE_KEY = 'epiguard_dashboard_cache'
 const RETRY_OFFLINE_MS = 10000
 
-export function useDashboard(intervalMs = 30000, onReconnected) {
+function cacheKey(outbreakId) {
+  return outbreakId ? `epiguard_dashboard_${outbreakId}` : 'epiguard_dashboard_cache'
+}
+
+export function useDashboard(intervalMs = 30000, onReconnected, outbreakId = null) {
   const [data, setData] = useState(DEMO_DATA)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -16,7 +19,7 @@ export function useDashboard(intervalMs = 30000, onReconnected) {
 
   const saveCache = (payload) => {
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(payload))
+      localStorage.setItem(cacheKey(outbreakId), JSON.stringify(payload))
     } catch {
       /* ignore */
     }
@@ -24,7 +27,7 @@ export function useDashboard(intervalMs = 30000, onReconnected) {
 
   const refresh = useCallback(async () => {
     try {
-      const result = await getDashboard()
+      const result = await getDashboard(outbreakId)
       if (mounted.current) {
         if (!wasConnected.current && onReconnected) {
           onReconnected()
@@ -48,10 +51,11 @@ export function useDashboard(intervalMs = 30000, onReconnected) {
     } finally {
       if (mounted.current) setLoading(false)
     }
-  }, [onReconnected])
+  }, [onReconnected, outbreakId])
 
   useEffect(() => {
     mounted.current = true
+    setLoading(true)
     refresh()
     const id = setInterval(refresh, intervalMs)
     return () => {

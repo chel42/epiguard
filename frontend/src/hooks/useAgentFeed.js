@@ -45,7 +45,7 @@ function alertToFeedItem(alerte) {
   }
 }
 
-export function useAgentFeed(refreshMs = 20000) {
+export function useAgentFeed(refreshMs = 20000, outbreakId = null) {
   const [feedItems, setFeedItems] = useState(() => INITIAL_FEED.map(demoToFeedItem))
   const [hasActivity, setHasActivity] = useState(true)
 
@@ -66,7 +66,7 @@ export function useAgentFeed(refreshMs = 20000) {
 
   const refresh = useCallback(async () => {
     try {
-      const data = await getAlertes()
+      const data = await getAlertes(outbreakId ? { outbreak_id: outbreakId } : {})
       const items = (data.alertes || []).slice(0, 10).map(alertToFeedItem)
       if (items.length > 0) {
         setFeedItems(items)
@@ -75,13 +75,13 @@ export function useAgentFeed(refreshMs = 20000) {
     } catch {
       /* conserve le feed démo */
     }
-  }, [])
+  }, [outbreakId])
 
   useEffect(() => {
     refresh()
     const id = setInterval(refresh, refreshMs)
     return () => clearInterval(id)
-  }, [refresh, refreshMs])
+  }, [refresh, refreshMs, outbreakId])
 
   return { feedItems, hasActivity, addFeedItem, refresh, setFeedItems }
 }

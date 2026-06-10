@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { LayoutDashboard, MessageCircle, Package, AlertTriangle, ChevronRight } from 'lucide-react'
 import { useEpiGuard } from '../../context/EpiGuardContext'
+import { useOutbreak } from '../../context/OutbreakContext'
 import AgentControlPanel from './AgentControlPanel'
 
 const tabs = [
@@ -13,6 +14,7 @@ const tabs = [
 
 export default function Sidebar() {
   const { alertesCount } = useEpiGuard()
+  const { outbreaks, activeOutbreak, switchOutbreak } = useOutbreak()
   const [pinned, setPinned] = useState(false)
 
   return (
@@ -78,6 +80,24 @@ export default function Sidebar() {
             {pinned ? 'Réduire' : 'Épingler'}
           </button>
 
+          {outbreaks.length > 1 && (
+            <select
+              className={`w-full text-[10px] rounded-tactical px-2 py-1.5 mb-2 border bg-surface-container ${
+                pinned ? 'block' : 'hidden group-hover:block'
+              }`}
+              style={{ borderColor: 'var(--color-border)', color: 'var(--color-on-surface)' }}
+              value={activeOutbreak?.id_outbreak || ''}
+              onChange={(e) => switchOutbreak(e.target.value)}
+              aria-label="Épidémie active"
+            >
+              {outbreaks.map((ob) => (
+                <option key={ob.id_outbreak} value={ob.id_outbreak}>
+                  {ob.pathogene} — {ob.ville}
+                </option>
+              ))}
+            </select>
+          )}
+
           <div className={pinned ? 'block min-w-0' : 'hidden group-hover:block min-w-0'}>
             <AgentControlPanel expanded />
           </div>
@@ -89,7 +109,7 @@ export default function Sidebar() {
             className={`text-center text-[10px] font-mono mt-2 ${pinned ? 'block' : 'hidden group-hover:block'}`}
             style={{ color: 'var(--color-muted)' }}
           >
-            v1.0.0
+            v2.0.0
           </p>
         </div>
       </aside>

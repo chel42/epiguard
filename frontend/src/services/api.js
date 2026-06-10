@@ -14,18 +14,46 @@ api.interceptors.response.use(
   },
 )
 
-export const getDashboard = () => api.get('/dashboard')
-export const getPatients = () => api.get('/patients')
+function outbreakParams(outbreakId) {
+  return outbreakId ? { outbreak_id: outbreakId } : {}
+}
+
+export const getOutbreaks = () => api.get('/outbreaks')
+export const getActiveOutbreak = () => api.get('/outbreaks/active')
+export const activateOutbreak = (id) => api.post(`/outbreaks/${id}/activate`)
+export const getOutbreakProjections = (id) => api.get(`/outbreaks/${id}/projections`)
+export const getProtocoles = () => api.get('/protocoles')
+export const getEvents = (outbreakId) => api.get('/events', { params: outbreakParams(outbreakId) })
+export const getCases = (outbreakId) => api.get('/cases', { params: outbreakParams(outbreakId) })
+
+export const getDashboard = (outbreakId) =>
+  api.get('/dashboard', { params: outbreakParams(outbreakId) })
+export const getPatients = (outbreakId) =>
+  api.get('/patients', { params: outbreakParams(outbreakId) })
 export const getStocks = () => api.get('/stocks')
-export const getStocksCritiques = () => api.get('/stocks/critiques')
-export const getAlertes = (params) => api.get('/alertes', { params })
-export const sendChat = (message, sessionId) =>
-  api.post('/chat', { message, session_id: sessionId })
-export const triagePatient = (messages, sessionId) =>
-  api.post('/triage', { messages, session_id: sessionId })
-export const genererRapport = () => api.post('/rapport/quotidien')
-export const tracer = (patientId, messages, sessionId) =>
-  api.post(`/contacts/${patientId}`, { messages, session_id: sessionId })
+export const getStocksCritiques = (outbreakId) =>
+  api.get('/stocks/critiques', { params: outbreakParams(outbreakId) })
+export const getAlertes = (params = {}) => api.get('/alertes', { params })
+export const sendChat = (message, sessionId, outbreakId) =>
+  api.post('/chat', {
+    message,
+    session_id: sessionId,
+    outbreak_id: outbreakId || undefined,
+  })
+export const triagePatient = (messages, sessionId, outbreakId) =>
+  api.post('/triage', {
+    messages,
+    session_id: sessionId,
+    outbreak_id: outbreakId || undefined,
+  })
+export const genererRapport = (outbreakId) =>
+  api.post('/rapport/quotidien', null, { params: outbreakParams(outbreakId) })
+export const tracer = (patientId, messages, sessionId, outbreakId) =>
+  api.post(`/contacts/${patientId}`, {
+    messages,
+    session_id: sessionId,
+    outbreak_id: outbreakId || undefined,
+  })
 export const marquerAlerteTraitee = (idAlerte) =>
   api.patch(`/alertes/${idAlerte}/traiter`)
 export const healthCheck = () => api.get('/health')
