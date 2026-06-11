@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { filterAlertesByPriority } from '../utils/alertPriority'
 import { motion } from 'framer-motion'
-import { RefreshCw } from 'lucide-react'
-import { getAlertes, marquerAlerteTraitee } from '../services/api'
+import { RefreshCw, ClipboardCheck } from 'lucide-react'
+import {
+  getAlertes,
+  marquerAlerteTraitee,
+  approuverCommande,
+  refuserCommande,
+} from '../services/api'
 import { useEpiGuard } from '../context/EpiGuardContext'
 import AlertCard from '../components/alerts/AlertCard'
+import RefuseCommandeModal from '../components/validations/RefuseCommandeModal'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
 import EmptyState from '../components/shared/EmptyState'
 
@@ -14,7 +21,16 @@ export default function Alerts() {
   const [alertes, setAlertes] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('Toutes')
-  const { refreshDashboard, alertesCount } = useEpiGuard()
+  const [validationBusy, setValidationBusy] = useState(null)
+  const [refuseTarget, setRefuseTarget] = useState(null)
+  const {
+    refreshDashboard,
+    alertesCount,
+    validationsCount,
+    showToast,
+    refreshFeed,
+    refreshValidations,
+  } = useEpiGuard()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -47,10 +63,53 @@ export default function Alerts() {
     }
   }
 
+  const handleApprouver = async (idCommande) => {
+    setValidationBusy(idCommande)
+    try {
+      await approuverCommande(idCommande)
+      showToast('Commande approuvée')
+      refreshFeed?.()
+      refreshValidations?.()
+      refreshDashboard()
+      await load()
+    } catch (e) {
+      console.error(e)
+      showToast('Échec de l\'approbation')
+    } finally {
+      setValidationBusy(null)
+    }
+  }
+
+  const handleRefuseFromAlert = (idCommande, alerte) => {
+    setRefuseTarget({
+      id_commande: idCommande,
+      stock_nom: alerte.message,
+      quantite: alerte.meta?.quantite,
+      unite: 'unités',
+    })
+  }
+
+  const handleRefuseConfirm = async (id, reason) => {
+    setValidationBusy(id)
+    try {
+      await refuserCommande(id, reason)
+      showToast('Commande refusée')
+      refreshValidations?.()
+      await load()
+    } catch (e) {
+      console.error(e)
+      showToast('Échec du refus')
+    } finally {
+      setValidationBusy(null)
+    }
+  }
+
   const filtered = useMemo(
     () => filterAlertesByPriority(alertes, filter),
     [alertes, filter],
   )
+
+  const validationAlerts = alertes.filter((a) => a.type === 'validation_commande').length
 
   return (
     <motion.div
@@ -79,6 +138,19 @@ export default function Alerts() {
           <RefreshCw size={20} />
         </button>
       </div>
+
+      {(validationsCount > 0 || validationAlerts > 0) && (
+        <Link
+          to="/validations"
+          className="mx-4 lg:mx-margin-desktop mt-4 flex items-center gap-2 panel-card-low p-3 text-sm text-tertiary hover:border-tertiary/50 transition-colors"
+        >
+          <ClipboardCheck size={18} />
+          <span>
+            {validationsCount || validationAlerts} validation
+            {(validationsCount || validationAlerts) > 1 ? 's' : ''} en attente
+          </span>
+        </Link>
+      )}
 
       <div className="flex gap-2 overflow-x-auto px-4 lg:px-margin-desktop py-3 scrollbar-thin">
         {PRIORITIES.map((p) => (
@@ -110,10 +182,24 @@ export default function Alerts() {
       ) : (
         <div className="px-4 lg:px-margin-desktop space-y-3">
           {filtered.map((a) => (
-            <AlertCard key={a.id_alerte} alerte={a} onTraiter={handleTraiter} />
+            <AlertCard
+              key={a.id_alerte}
+              alerte={a}
+              onTraiter={handleTraiter}
+              onApprouverCommande={handleApprouver}
+              onRefuserCommande={handleRefuseFromAlert}
+              validationBusy={validationBusy}
+            />
           ))}
         </div>
       )}
+
+      <RefuseCommandeModal
+        open={!!refuseTarget}
+        commande={refuseTarget}
+        onClose={() => setRefuseTarget(null)}
+        onConfirm={handleRefuseConfirm}
+      />
     </motion.div>
   )
 }

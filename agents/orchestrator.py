@@ -16,6 +16,8 @@ from config.database import (
     update_case,
 )
 from config.event_bus import publish, subscribe
+from config.mcp_mongodb import build_agent_tools, is_mongodb_mcp_enabled, get_mongodb_mcp_status
+from config.observability import log_agent_decision, get_observability_status
 from datetime import datetime
 from dotenv import load_dotenv
 import os
@@ -489,18 +491,35 @@ class EpiGuardOrchestrator:
         )
 
         try:
-            agent = Agent(
-                name="general_assistant",
-                model=MODEL_ID,
-                instruction=f"""Tu es l'assistant général du système EpiGuard,
+            use_mcp = is_mongodb_mcp_enabled()
+            oid = self.active_outbreak.get("id_outbreak")
+            tools = build_agent_tools() if use_mcp else []
+
+            if use_mcp:
+                instruction = f"""Tu es l'assistant général EpiGuard (épidémie {pathogene} — {site}).
+Utilise les outils MongoDB (MCP find/aggregate + outils natifs) pour répondre
+avec des données réelles sur stocks, alertes et patients (id_outbreak={oid}).
+Documente les décisions via mongodb_write_audit_entry.
+Oriente vers triage, contacts, stocks, rapports si besoin. Réponds en français."""
+            else:
+                instruction = f"""Tu es l'assistant général du système EpiGuard,
 plateforme multi-épidémies configurable.
 
 Épidémie active : {pathogene} — Site : {site}
 
 Tu réponds aux questions générales sur le système.
 Oriente le soignant vers : triage, traçage contacts, stocks, rapports.
-Réponds toujours en français, de manière professionnelle.""",
+Réponds toujours en français, de manière professionnelle."""
+
+            agent_kwargs = dict(
+                name="general_assistant",
+                model=MODEL_ID,
+                instruction=instruction,
             )
+            if tools:
+                agent_kwargs["tools"] = tools
+
+            agent = Agent(**agent_kwargs)
             runner = Runner(
                 agent=agent,
                 app_name=APP_NAME,
@@ -559,6 +578,19 @@ Réponds toujours en français, de manière professionnelle.""",
             print(f"[Orchestrator] Message — Intent: {intent} — Outbreak: {oid} — Session: {session_id}")
 
             result = await self._route_to_agent(intent, message, session_id, oid, state)
+
+            log_agent_decision(
+                result.get("agent_utilise", "Orchestrator"),
+                result.get("intent", intent),
+                session_id=session_id,
+                id_outbreak=oid,
+                intent=intent,
+                metadata={
+                    "actions": result.get("actions_declenchees", []),
+                    "mcp": get_mongodb_mcp_status(),
+                    "observability": get_observability_status(),
+                },
+            )
 
             if result.get("_state"):
                 state = result.pop("_state")

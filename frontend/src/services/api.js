@@ -33,6 +33,32 @@ export const getPatients = (outbreakId) =>
 export const getStocks = () => api.get('/stocks')
 export const getStocksCritiques = (outbreakId) =>
   api.get('/stocks/critiques', { params: outbreakParams(outbreakId) })
+export const proposerCommandeStock = (idStock, typeCommande, quantite, extra = {}) =>
+  api.post(`/stocks/${idStock}/proposer-commande`, {
+    type_commande: typeCommande,
+    quantite,
+    ...extra,
+  })
+
+export const commanderStock = (idStock, typeCommande, quantite, extra = {}) =>
+  proposerCommandeStock(idStock, typeCommande, quantite, extra)
+
+export const getValidationsEnAttente = (outbreakId) =>
+  api.get('/validations/en-attente', { params: outbreakParams(outbreakId) })
+
+export const approuverCommande = (idCommande, approvedBy = 'Utilisateur') =>
+  api.post(`/commandes/${idCommande}/approuver`, { approved_by: approvedBy })
+
+export const refuserCommande = (idCommande, reason = '', refusedBy = 'Utilisateur') =>
+  api.post(`/commandes/${idCommande}/refuser`, { approved_by: refusedBy, reason })
+
+export const declarerOutbreak = (payload) => api.post('/outbreaks/declarer', payload)
+
+export const verifierDeclaration = (idDeclaration) =>
+  api.post(`/outbreaks/declarations/${idDeclaration}/verifier`)
+
+export const activerDeclaration = (idDeclaration, approvedBy = 'Superviseur') =>
+  api.post(`/outbreaks/declarations/${idDeclaration}/activer`, { approved_by: approvedBy })
 export const getAlertes = (params = {}) => api.get('/alertes', { params })
 export const sendChat = (message, sessionId, outbreakId) =>
   api.post('/chat', {
@@ -57,6 +83,11 @@ export const tracer = (patientId, messages, sessionId, outbreakId) =>
 export const marquerAlerteTraitee = (idAlerte) =>
   api.patch(`/alertes/${idAlerte}/traiter`)
 export const healthCheck = () => api.get('/health')
+export const getIntegrationsStatus = () => api.get('/integrations/status')
+export const getAgentDecisions = (outbreakId, limit = 30) =>
+  api.get('/agent-decisions', {
+    params: { ...(outbreakId ? { outbreak_id: outbreakId } : {}), limit },
+  })
 export const getAgents = () => api.get('/agents')
 export const toggleAgent = (agentId, enabled) =>
   api.post(`/agents/${agentId}/toggle`, { enabled })

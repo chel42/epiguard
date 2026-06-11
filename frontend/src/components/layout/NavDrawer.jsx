@@ -1,24 +1,22 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Shield, LayoutDashboard, MessageCircle, Package, AlertTriangle, X } from 'lucide-react'
+import { Shield, LayoutDashboard, MessageCircle, Package, AlertTriangle, ClipboardCheck, Plus, X } from 'lucide-react'
 import { useEpiGuard } from '../../context/EpiGuardContext'
-import { useOutbreak } from '../../context/OutbreakContext'
 import AgentControlPanel from './AgentControlPanel'
+import DeclareOutbreakModal from '../outbreak/DeclareOutbreakModal'
 
 const tabs = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/chat', label: 'Chat', icon: MessageCircle },
   { to: '/stocks', label: 'Stocks', icon: Package },
   { to: '/alertes', label: 'Alertes', icon: AlertTriangle },
+  { to: '/validations', label: 'Validations', icon: ClipboardCheck },
 ]
 
 export default function NavDrawer({ open, onClose }) {
-  const { alertesCount, apiConnected } = useEpiGuard()
-  const { outbreaks, activeOutbreak, switchOutbreak } = useOutbreak()
-  const siteLabel = activeOutbreak?.site_name && activeOutbreak?.ville
-    ? `${activeOutbreak.site_name} — ${activeOutbreak.ville}`
-    : 'Site non configuré'
+  const { alertesCount, validationsCount, apiConnected } = useEpiGuard()
+  const [declareOpen, setDeclareOpen] = useState(false)
   const touchStart = useRef(null)
 
   useEffect(() => {
@@ -62,23 +60,8 @@ export default function NavDrawer({ open, onClose }) {
                   <span className="font-display font-bold text-white uppercase">EpiGuard</span>
                 </div>
                 <p className="text-[13px] mt-2" style={{ color: 'var(--color-muted)' }}>
-                  {siteLabel}
+                  Salle de crise épidémique
                 </p>
-                {outbreaks.length > 1 && (
-                  <select
-                    className="mt-2 w-full text-[12px] rounded-tactical px-2 py-1.5 border bg-surface-container"
-                    style={{ borderColor: 'var(--color-border)', color: 'var(--color-on-surface)' }}
-                    value={activeOutbreak?.id_outbreak || ''}
-                    onChange={(e) => switchOutbreak(e.target.value)}
-                    aria-label="Changer d'épidémie"
-                  >
-                    {outbreaks.map((ob) => (
-                      <option key={ob.id_outbreak} value={ob.id_outbreak}>
-                        {ob.pathogene} — {ob.ville}
-                      </option>
-                    ))}
-                  </select>
-                )}
               </div>
               <button type="button" onClick={onClose} className="min-h-touch min-w-touch flex items-center justify-center text-on-surface-variant">
                 <X size={22} />
@@ -107,11 +90,24 @@ export default function NavDrawer({ open, onClose }) {
                       {alertesCount}
                     </span>
                   )}
+                  {label === 'Validations' && validationsCount > 0 && (
+                    <span className="ml-auto bg-tertiary-container text-tertiary text-[10px] font-mono font-bold px-2 py-0.5 rounded">
+                      {validationsCount}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </nav>
 
             <div className="p-4 border-t space-y-3" style={{ borderColor: 'var(--color-border)' }}>
+              <button
+                type="button"
+                onClick={() => setDeclareOpen(true)}
+                className="w-full btn-primary flex items-center justify-center gap-2 !py-2 text-xs"
+              >
+                <Plus size={16} />
+                Déclarer une épidémie
+              </button>
               <AgentControlPanel expanded />
               <div className="flex items-center justify-between text-[10px] font-mono" style={{ color: 'var(--color-muted)' }}>
                 <span className="flex items-center gap-2">
@@ -124,6 +120,7 @@ export default function NavDrawer({ open, onClose }) {
           </motion.aside>
         </>
       )}
+      <DeclareOutbreakModal open={declareOpen} onClose={() => setDeclareOpen(false)} />
     </AnimatePresence>
   )
 }

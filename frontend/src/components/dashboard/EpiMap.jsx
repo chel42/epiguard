@@ -213,19 +213,6 @@ export default function EpiMap({ className = '', apiUnavailable = false }) {
         </button>
       </div>
 
-      <div className="absolute bottom-3 left-3 z-[5] panel-card p-3 bg-surface-container/90 max-w-[200px] pointer-events-none">
-        <p className="label-caps text-on-surface-variant mb-2 text-[10px]">Légende tactique</p>
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 bg-error rounded-full" />
-            <span className="data-mono text-[11px] text-on-surface">Confirmé / suspect</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 bg-tertiary rounded-full" />
-            <span className="data-mono text-[11px] text-on-surface">Contact</span>
-          </div>
-        </div>
-      </div>
     </div>
   )
 }

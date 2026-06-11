@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard'
 import Chat from './pages/Chat'
 import Stocks from './pages/Stocks'
 import Alerts from './pages/Alerts'
+import Validations from './pages/Validations'
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
               <Route path="chat" element={<Chat />} />
               <Route path="stocks" element={<Stocks />} />
               <Route path="alertes" element={<Alerts />} />
+              <Route path="validations" element={<Validations />} />
             </Route>
           </Routes>
         </BrowserRouter>

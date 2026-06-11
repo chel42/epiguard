@@ -3,7 +3,8 @@ FROM python:3.12-slim
 WORKDIR /app
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends gcc build-essential && \
+    apt-get install -y --no-install-recommends gcc build-essential nodejs npm && \
+    npm install -g mongodb-mcp-server@1.12.0 && \
     rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .

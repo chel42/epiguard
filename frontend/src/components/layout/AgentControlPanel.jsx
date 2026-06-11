@@ -80,7 +80,7 @@ function AgentRowExpanded({ agent, onToggle }) {
 
 export default function AgentControlPanel({ expanded = true }) {
   const { agents, setAgentStatus, handleToggle, refresh } = useAgents()
-  const { refreshDashboard, apiConnected, addFeedItem } = useEpiGuard()
+  const { refreshDashboard, apiConnected, addFeedItem, refreshFeed } = useEpiGuard()
   const [analysisState, setAnalysisState] = useState('idle')
 
   const runDemoAnalysis = async () => {
@@ -101,6 +101,7 @@ export default function AgentControlPanel({ expanded = true }) {
       type: 'success',
     })
     setAgentStatus('report', 'active', 'Rapport J généré')
+    refreshFeed?.()
     refreshDashboard()
   }
 
@@ -128,6 +129,7 @@ export default function AgentControlPanel({ expanded = true }) {
           type: 'success',
         })
         await refresh()
+        refreshFeed?.()
         refreshDashboard()
       } else {
         await runDemoAnalysis()

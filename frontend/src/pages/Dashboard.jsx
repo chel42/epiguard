@@ -2,6 +2,7 @@ import { Users, UserCheck, Package, Bell, RefreshCw } from 'lucide-react'
 import { useEpiGuard } from '../context/EpiGuardContext'
 import StatCard from '../components/dashboard/StatCard'
 import EpiMap from '../components/dashboard/EpiMap'
+import MapLegend from '../components/dashboard/MapLegend'
 import AgentFeed from '../components/dashboard/AgentFeed'
 import PredictionChart from '../components/dashboard/PredictionChart'
 import LoadingSpinner from '../components/shared/LoadingSpinner'
@@ -62,8 +63,11 @@ export default function Dashboard() {
           <div className="md:hidden flex-1 overflow-y-auto scrollbar-thin space-y-3 min-h-0">
             <div className="grid grid-cols-2 gap-3">{statCards}</div>
             <div className="war-room-panel war-room-map-host war-room-map-host--mobile">
-              <div className="war-room-map-box">
-                <EpiMap className="h-full w-full rounded-panel" apiUnavailable={false} />
+              <div className="war-room-map-row">
+                <div className="war-room-map-box">
+                  <EpiMap className="h-full w-full rounded-panel" apiUnavailable={false} />
+                </div>
+                <MapLegend className="epimap-legend--mobile" />
               </div>
             </div>
             <div className="war-room-panel min-h-[260px]">
@@ -83,8 +87,11 @@ export default function Dashboard() {
             <div className="war-room-desktop min-h-0">
             <div className="war-room-top">
               <section className="war-room-panel war-room-map-host">
-                <div className="war-room-map-box">
-                  <EpiMap className="h-full w-full rounded-panel" apiUnavailable={false} />
+                <div className="war-room-map-row">
+                  <div className="war-room-map-box">
+                    <EpiMap className="h-full w-full rounded-panel" apiUnavailable={false} />
+                  </div>
+                  <MapLegend />
                 </div>
               </section>
               <section className="war-room-panel war-room-feed">

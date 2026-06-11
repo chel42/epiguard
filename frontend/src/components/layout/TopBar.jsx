@@ -1,65 +1,30 @@
-import { useEffect, useState } from 'react'
-import { Shield, Menu } from 'lucide-react'
+import { useState } from 'react'
+import { Shield, Menu, Plus, ClipboardCheck } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import DeclareOutbreakModal from '../outbreak/DeclareOutbreakModal'
 import { useLocation } from 'react-router-dom'
 import { useEpiGuard } from '../../context/EpiGuardContext'
+import { useOutbreak } from '../../context/OutbreakContext'
 
 const PAGE_COMMANDS = {
   '/': 'COMMAND CENTER',
   '/chat': 'INTERFACE CHAT',
   '/stocks': 'STOCKS MÉDICAUX',
   '/alertes': 'ALERTES ACTIVES',
-}
-
-const STATUT_LABELS = {
-  epidemie_active: 'épidémie active',
-  alerte: 'alerte',
-  surveillance: 'surveillance',
-  terminee: 'terminée',
-}
-
-function outbreakBadgeStyle(statut) {
-  if (statut === 'epidemie_active') {
-    return {
-      bg: 'var(--color-error-bg)',
-      border: 'rgba(239,68,68,0.3)',
-      color: 'var(--color-error)',
-      pulse: true,
-    }
-  }
-  if (statut === 'alerte') {
-    return {
-      bg: 'rgba(245,158,11,0.12)',
-      border: 'rgba(245,158,11,0.35)',
-      color: 'var(--color-warning)',
-      pulse: false,
-    }
-  }
-  return {
-    bg: 'rgba(59,130,246,0.12)',
-    border: 'rgba(59,130,246,0.3)',
-    color: 'var(--color-primary)',
-    pulse: false,
-  }
+  '/validations': 'VALIDATIONS',
 }
 
 export default function TopBar({ onMenuClick }) {
+  const [declareOpen, setDeclareOpen] = useState(false)
   const { pathname } = useLocation()
-  const { apiConnected, activeOutbreak } = useEpiGuard()
+  const { apiConnected, validationsCount } = useEpiGuard()
+  const { outbreaks, activeOutbreak, switchOutbreak } = useOutbreak()
   const pageCommand = PAGE_COMMANDS[pathname] || 'EPIGUARD'
-  const [time, setTime] = useState(() => formatClock())
 
   const ob = activeOutbreak || {}
   const siteLabel = ob.site_name && ob.ville
     ? `${ob.site_name} — ${ob.ville}`
     : 'Site non configuré'
-  const pathogene = ob.pathogene || 'Épidémie'
-  const statut = STATUT_LABELS[ob.statut] || ob.statut || 'active'
-  const badge = outbreakBadgeStyle(ob.statut)
-
-  useEffect(() => {
-    const id = setInterval(() => setTime(formatClock()), 1000)
-    return () => clearInterval(id)
-  }, [])
 
   return (
     <header className="header-bar">
@@ -98,26 +63,43 @@ export default function TopBar({ onMenuClick }) {
       </div>
 
       <div className="header-right">
-        <div
-          className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-tactical border"
-          style={{ backgroundColor: badge.bg, borderColor: badge.border }}
-          title={`${pathogene} — ${statut}`}
+        <button
+          type="button"
+          onClick={() => setDeclareOpen(true)}
+          className="flex items-center gap-1 btn-ghost !h-8 !min-h-0 !px-2 text-[10px]"
+          title="Déclarer une épidémie"
         >
-          {badge.pulse && (
-            <span className="w-2 h-2 rounded-full bg-[var(--color-error)] sonar-effect text-[var(--color-error)]" />
+          <Plus size={14} />
+          <span className="hidden sm:inline">Déclarer</span>
+        </button>
+        <Link
+          to="/validations"
+          className="relative flex items-center gap-1 btn-ghost !h-8 !min-h-0 !px-2 text-[10px]"
+          title="Validations en attente"
+        >
+          <ClipboardCheck size={14} />
+          <span className="hidden sm:inline">Validations</span>
+          {validationsCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 flex items-center justify-center bg-tertiary text-on-tertiary-container text-[9px] font-mono font-bold rounded-full">
+              {validationsCount}
+            </span>
           )}
-          <span
-            className="font-mono text-[11px] font-bold uppercase whitespace-nowrap"
-            style={{ color: badge.color }}
+        </Link>
+        {outbreaks.length > 0 && (
+          <select
+            className="header-outbreak-select"
+            value={activeOutbreak?.id_outbreak || ''}
+            onChange={(e) => switchOutbreak(e.target.value)}
+            aria-label="Sélectionner l'épidémie active"
+            title="Épidémie surveillée"
           >
-            {pathogene} — {statut}
-          </span>
-        </div>
-
-        <span
-          className="hidden sm:block w-px h-5"
-          style={{ backgroundColor: 'var(--color-border)' }}
-        />
+            {outbreaks.map((item) => (
+              <option key={item.id_outbreak} value={item.id_outbreak}>
+                {item.pathogene} — {item.ville}
+              </option>
+            ))}
+          </select>
+        )}
 
         <div
           className="flex items-center gap-2"
@@ -128,20 +110,15 @@ export default function TopBar({ onMenuClick }) {
               apiConnected ? 'bg-success' : 'bg-[var(--color-error)]'
             }`}
           />
-          <span className="font-mono text-[13px] text-white tabular-nums whitespace-nowrap">
-            {time}
+          <span
+            className="hidden sm:inline font-mono text-[10px] uppercase"
+            style={{ color: apiConnected ? 'var(--color-success)' : 'var(--color-error)' }}
+          >
+            {apiConnected ? 'Live' : 'Offline'}
           </span>
         </div>
       </div>
+      <DeclareOutbreakModal open={declareOpen} onClose={() => setDeclareOpen(false)} />
     </header>
   )
-}
-
-function formatClock() {
-  return new Date().toLocaleTimeString('fr-FR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })
 }

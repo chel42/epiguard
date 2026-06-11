@@ -15,3 +15,12 @@ httpx>=0.27.0
 # Utilitaires
 pydantic>=2.7.0
 python-jose==3.3.0
+
+# MongoDB MCP (ADK)
+mcp>=1.0.0
+
+# Observabilité Arize / Phoenix (opt-in via .env)
+arize-otel>=0.7.0
+openinference-instrumentation-google-adk>=0.1.0
+arize-phoenix-otel>=0.9.0
+opentelemetry-api>=1.27.0

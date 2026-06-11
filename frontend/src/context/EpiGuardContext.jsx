@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState, useCallback } from 'react'
 import { useDashboard } from '../hooks/useDashboard'
 import { useAgentFeed } from '../hooks/useAgentFeed'
+import { useValidations } from '../hooks/useValidations'
 import { useOutbreak } from './OutbreakContext'
 import Toast from '../components/shared/Toast'
 
@@ -21,6 +22,7 @@ export function EpiGuardProvider({ children }) {
 
   const dashboard = useDashboard(30000, onReconnected, outbreakId)
   const agentFeed = useAgentFeed(20000, outbreakId)
+  const validations = useValidations(30000, outbreakId)
 
   const value = useMemo(
     () => ({
@@ -31,6 +33,8 @@ export function EpiGuardProvider({ children }) {
       apiConnected: dashboard.apiConnected,
       isDemo: dashboard.isDemo,
       alertesCount: dashboard.data?.alertes_actives ?? 0,
+      validationsCount: validations.count,
+      validationsData: validations.data,
       activeOutbreak,
       outbreakId,
       showToast,
@@ -38,8 +42,9 @@ export function EpiGuardProvider({ children }) {
       feedHasActivity: agentFeed.hasActivity,
       addFeedItem: agentFeed.addFeedItem,
       refreshFeed: agentFeed.refresh,
+      refreshValidations: validations.refresh,
     }),
-    [dashboard, showToast, agentFeed, activeOutbreak, outbreakId],
+    [dashboard, showToast, agentFeed, validations, activeOutbreak, outbreakId],
   )
 
   return (

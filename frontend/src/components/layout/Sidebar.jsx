@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, MessageCircle, Package, AlertTriangle, ChevronRight } from 'lucide-react'
+import { LayoutDashboard, MessageCircle, Package, AlertTriangle, ClipboardCheck, ChevronRight } from 'lucide-react'
 import { useEpiGuard } from '../../context/EpiGuardContext'
-import { useOutbreak } from '../../context/OutbreakContext'
 import AgentControlPanel from './AgentControlPanel'
 
 const tabs = [
@@ -10,11 +9,11 @@ const tabs = [
   { to: '/chat', label: 'Chat', icon: MessageCircle },
   { to: '/stocks', label: 'Stocks', icon: Package },
   { to: '/alertes', label: 'Alertes', icon: AlertTriangle },
+  { to: '/validations', label: 'Validations', icon: ClipboardCheck },
 ]
 
 export default function Sidebar() {
-  const { alertesCount } = useEpiGuard()
-  const { outbreaks, activeOutbreak, switchOutbreak } = useOutbreak()
+  const { alertesCount, validationsCount } = useEpiGuard()
   const [pinned, setPinned] = useState(false)
 
   return (
@@ -56,6 +55,15 @@ export default function Sidebar() {
                   {alertesCount}
                 </span>
               )}
+              {label === 'Validations' && validationsCount > 0 && (
+                <span
+                  className={`ml-auto bg-tertiary-container text-tertiary text-[10px] font-mono font-bold px-1.5 py-0.5 rounded flex-shrink-0 transition-opacity duration-200 ${
+                    pinned ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                  }`}
+                >
+                  {validationsCount}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -79,24 +87,6 @@ export default function Sidebar() {
             />
             {pinned ? 'Réduire' : 'Épingler'}
           </button>
-
-          {outbreaks.length > 1 && (
-            <select
-              className={`w-full text-[10px] rounded-tactical px-2 py-1.5 mb-2 border bg-surface-container ${
-                pinned ? 'block' : 'hidden group-hover:block'
-              }`}
-              style={{ borderColor: 'var(--color-border)', color: 'var(--color-on-surface)' }}
-              value={activeOutbreak?.id_outbreak || ''}
-              onChange={(e) => switchOutbreak(e.target.value)}
-              aria-label="Épidémie active"
-            >
-              {outbreaks.map((ob) => (
-                <option key={ob.id_outbreak} value={ob.id_outbreak}>
-                  {ob.pathogene} — {ob.ville}
-                </option>
-              ))}
-            </select>
-          )}
 
           <div className={pinned ? 'block min-w-0' : 'hidden group-hover:block min-w-0'}>
             <AgentControlPanel expanded />

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Clock } from 'lucide-react'
+import { Clock, Loader2, Truck } from 'lucide-react'
 import { stockLevelColor } from '../../utils/format'
 
 const badgeStyles = {
@@ -8,7 +8,7 @@ const badgeStyles = {
   OK: 'bg-success/10 text-success border border-success/30',
 }
 
-export default function StockCard({ stock }) {
+export default function StockCard({ stock, onPropose, orderingId }) {
   const niveau = (stock.niveau_alerte || 'OK').toUpperCase()
   const qte = stock.quantite_actuelle ?? 0
   const max = stock.quantite_maximale || stock.quantite_minimum * 3 || 100
@@ -20,6 +20,13 @@ export default function StockCard({ stock }) {
       : colorKey === 'warning'
         ? 'bg-tertiary'
         : 'bg-success'
+
+  const isOrdering = orderingId === stock.id_stock
+
+  const handlePropose = (type) => {
+    if (!onPropose || isOrdering) return
+    onPropose(stock, type)
+  }
 
   return (
     <motion.article
@@ -61,13 +68,25 @@ export default function StockCard({ stock }) {
         </span>
       </div>
       {niveau === 'CRITIQUE' && (
-        <button type="button" className="btn-danger w-full mt-4">
-          Commander d&apos;urgence
+        <button
+          type="button"
+          className="btn-danger mt-4 flex items-center justify-center gap-2"
+          disabled={!!isOrdering}
+          onClick={() => handlePropose('urgence')}
+        >
+          {isOrdering ? <Loader2 size={16} className="animate-spin" /> : <Truck size={16} />}
+          Proposer commande urgente
         </button>
       )}
       {niveau === 'FAIBLE' && (
-        <button type="button" className="btn-ghost w-full mt-4 border-tertiary/50 text-tertiary">
-          Planifier commande
+        <button
+          type="button"
+          className="btn-warning-outline mt-4 flex items-center justify-center gap-2"
+          disabled={!!isOrdering}
+          onClick={() => handlePropose('planifiee')}
+        >
+          {isOrdering ? <Loader2 size={16} className="animate-spin" /> : <Truck size={16} />}
+          Proposer commande planifiée
         </button>
       )}
     </motion.article>

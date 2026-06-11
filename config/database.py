@@ -98,17 +98,30 @@ def get_contacts_by_patient(id_patient_source: str) -> list[dict]:
 #  STOCKS
 # ──────────────────────────────────────
 
-def get_stocks_critiques() -> list[dict]:
+def get_stocks_critiques(id_outbreak: str | None = None) -> list[dict]:
     """Retourne les stocks dont le niveau d'alerte est CRITIQUE ou FAIBLE."""
     try:
         db = get_database()
-        stocks = list(db.stocks.find(
-            {"niveau_alerte": {"$in": ["CRITIQUE", "FAIBLE"]}},
-            {"_id": 0},
-        ))
+        query: dict = {"niveau_alerte": {"$in": ["CRITIQUE", "FAIBLE"]}}
+        if id_outbreak:
+            query["id_outbreak"] = id_outbreak
+        stocks = list(db.stocks.find(query, {"_id": 0}))
         return stocks
     except PyMongoError as e:
         raise RuntimeError(f"Erreur récupération stocks critiques: {e}")
+
+
+def set_stock_niveau_alerte(id_stock: str, niveau: str) -> bool:
+    """Persiste le niveau d'alerte calculé par StockAlertBot."""
+    try:
+        db = get_database()
+        result = db.stocks.update_one(
+            {"id_stock": id_stock},
+            {"$set": {"niveau_alerte": niveau}},
+        )
+        return result.modified_count > 0 or result.matched_count > 0
+    except PyMongoError as e:
+        raise RuntimeError(f"Erreur mise à jour niveau stock {id_stock}: {e}")
 
 
 def update_stock(id_stock: str, quantite_actuelle: int) -> bool:

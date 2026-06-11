@@ -456,6 +456,29 @@ for coll in ("cases", "events", "sessions"):
     print(f"✅ Collection '{coll}' initialisée")
 
 # ================================
+# 8. WORKFLOWS (commandes, déclarations, notifications)
+# ================================
+db.commandes_stock.drop()
+db.commandes_stock.create_index([("id_commande", ASCENDING)], unique=True)
+db.commandes_stock.create_index([("statut", ASCENDING), ("id_outbreak", ASCENDING)])
+print("✅ Collection 'commandes_stock' initialisée avec index")
+
+db.outbreak_declarations.drop()
+db.outbreak_declarations.create_index([("id_declaration", ASCENDING)], unique=True)
+db.outbreak_declarations.create_index([("statut_validation", ASCENDING)])
+print("✅ Collection 'outbreak_declarations' initialisée avec index")
+
+db.notifications.drop()
+db.notifications.create_index([("id_notification", ASCENDING)], unique=True)
+db.notifications.create_index([("id_commande", ASCENDING)])
+print("✅ Collection 'notifications' initialisée avec index")
+
+db.agent_decisions.drop()
+db.agent_decisions.create_index([("date", ASCENDING)])
+db.agent_decisions.create_index([("id_outbreak", ASCENDING), ("agent", ASCENDING)])
+print("✅ Collection 'agent_decisions' initialisée (audit agents / Arize)")
+
+# ================================
 # RÉSUMÉ FINAL
 # ================================
 print("\n" + "="*50)

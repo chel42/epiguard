@@ -7,7 +7,15 @@ from config.database import (
     get_stocks_critiques,
     update_stock,
     create_alerte,
+    set_stock_niveau_alerte,
 )
+from config.workflows import (
+    proposer_commande_stock,
+    enregistrer_notification,
+    has_commande_en_attente,
+)
+from config.mcp_mongodb import build_agent_tools, is_mongodb_mcp_enabled
+from config.observability import log_agent_decision
 from datetime import datetime
 from dotenv import load_dotenv
 import json
@@ -39,13 +47,21 @@ class StockAlertBot:
     def _pathogen_label(self) -> str:
         return self.outbreak.get("pathogene", "épidémie en cours")
 
+    @staticmethod
+    def _db_label() -> str:
+        import os
+        return os.getenv("MONGODB_DB_NAME", "epiGuard")
+
     # ── Récupération de tous les stocks ────────────────
 
-    @staticmethod
-    def _get_all_stocks() -> list[dict]:
+    def _get_all_stocks(self) -> list[dict]:
         try:
             db = get_database()
-            return list(db.stocks.find({}, {"_id": 0}))
+            query = {}
+            oid = self.outbreak.get("id_outbreak")
+            if oid:
+                query["id_outbreak"] = oid
+            return list(db.stocks.find(query, {"_id": 0}))
         except Exception as e:
             raise RuntimeError(f"Erreur récupération stocks: {e}")
 
@@ -71,9 +87,10 @@ class StockAlertBot:
 
     # ── Création d'alerte pour un stock ────────────────
 
-    def _creer_alerte_stock(self, stock: dict, niveau: str) -> None:
+    def _creer_alerte_stock(self, stock: dict, niveau: str) -> str | None:
         alerte = {
             "id_alerte": self._generate_alerte_id(),
+            "id_outbreak": stock.get("id_outbreak"),
             "type": "stock_critique" if niveau == "CRITIQUE" else "stock_faible",
             "priorite": "HAUTE" if niveau == "CRITIQUE" else "MOYENNE",
             "message": (
@@ -83,9 +100,11 @@ class StockAlertBot:
             ),
             "destinataire": "Responsable logistique",
             "agent_source": "StockAlertBot",
+            "statut_traitement": "en_attente",
         }
-        create_alerte(alerte)
+        alerte_id = create_alerte(alerte)
         print(f"[StockAlert] Alerte {niveau} créée pour {stock['nom']}")
+        return alerte_id or alerte["id_alerte"]
 
     # ── Bon de commande pour un stock ──────────────────
 
@@ -117,14 +136,44 @@ class StockAlertBot:
             bons_commande = []
             alertes_creees = 0
 
+            propositions = 0
             for stock in all_stocks:
                 niveau = self._classifier_stock(stock)
+                set_stock_niveau_alerte(stock["id_stock"], niveau)
+                stock["niveau_alerte"] = niveau
 
                 if niveau == "CRITIQUE":
                     critiques.append(stock)
-                    self._creer_alerte_stock(stock, niveau)
+                    alerte_id = self._creer_alerte_stock(stock, niveau)
                     alertes_creees += 1
-                    bons_commande.append(self._build_bon_commande_item(stock, niveau))
+                    item = self._build_bon_commande_item(stock, niveau)
+                    bons_commande.append(item)
+                    if has_commande_en_attente(stock["id_stock"]):
+                        print(
+                            f"[StockAlert] Commande en attente existante — "
+                            f"skip {stock['id_stock']}"
+                        )
+                    else:
+                        try:
+                            qte = max(
+                                item["quantite_a_commander"],
+                                stock.get("quantite_minimum", 10),
+                                10,
+                            )
+                            result = proposer_commande_stock(
+                                stock["id_stock"],
+                                "urgence",
+                                qte,
+                                proposed_by="StockAlertBot",
+                                id_alerte_source=alerte_id,
+                                notes="Proposition automatique après analyse stocks",
+                            )
+                            await enregistrer_notification(
+                                result["commande"], result["notification"],
+                            )
+                            propositions += 1
+                        except Exception as e:
+                            print(f"[StockAlert] Proposition commande échouée: {e}")
                 elif niveau == "FAIBLE":
                     faibles.append(stock)
                     self._creer_alerte_stock(stock, niveau)
@@ -140,6 +189,7 @@ class StockAlertBot:
                 "stocks_faibles": len(faibles),
                 "stocks_ok": len(ok),
                 "alertes_creees": alertes_creees,
+                "propositions_commande": propositions,
                 "bons_commande": bons_commande,
                 "message_resume": resume,
             }
@@ -233,15 +283,31 @@ class StockAlertBot:
             La réponse textuelle de l'agent.
         """
         try:
-            all_stocks = self._get_all_stocks()
-            stocks_json = json.dumps(
-                all_stocks, default=str, ensure_ascii=False, indent=2,
-            )
+            use_mcp = is_mongodb_mcp_enabled()
+            oid = self.outbreak.get("id_outbreak")
+            tools = build_agent_tools() if use_mcp else []
 
-            agent = Agent(
-                name="stock_query_bot",
-                model=MODEL_ID,
-                instruction=f"""Tu es StockAlertBot, agent logistique IA du système EpiGuard.
+            if use_mcp:
+                instruction = f"""Tu es StockAlertBot, agent logistique IA du système EpiGuard.
+Épidémie : {self._pathogen_label()} (id_outbreak={oid or 'actif'}).
+
+Tu DOIS interroger MongoDB via tes outils (MCP find/aggregate ou outils natifs)
+avant de répondre — ne devine jamais les quantités.
+
+Collections utiles : stocks, alertes, patients (base {self._db_label()}).
+
+═══ SEUILS D'ALERTE ═══
+• CRITIQUE : jours ≤ {SEUIL_JOURS_CRITIQUE} OU quantité < minimum
+• FAIBLE   : jours ≤ {SEUIL_JOURS_FAIBLE} OU quantité < minimum × 1.5
+
+Après chaque décision logistique importante, appelle mongodb_write_audit_entry.
+Réponds en français, de façon concise et professionnelle."""
+            else:
+                all_stocks = self._get_all_stocks()
+                stocks_json = json.dumps(
+                    all_stocks, default=str, ensure_ascii=False, indent=2,
+                )
+                instruction = f"""Tu es StockAlertBot, agent logistique IA du système EpiGuard.
 Tu réponds aux questions sur les stocks médicaux d'urgence
 (EPI, vaccins, consommables) pour la gestion épidémique {self._pathogen_label()}.
 
@@ -257,8 +323,17 @@ Tu réponds aux questions sur les stocks médicaux d'urgence
 - Réponds de façon claire, concise et professionnelle.
 - Indique toujours le niveau d'alerte et les jours restants.
 - Si un stock est critique, recommande une commande d'urgence.
-- Réponds toujours en français.""",
+- Réponds toujours en français."""
+
+            agent_kwargs = dict(
+                name="stock_query_bot",
+                model=MODEL_ID,
+                instruction=instruction,
             )
+            if tools:
+                agent_kwargs["tools"] = tools
+
+            agent = Agent(**agent_kwargs)
 
             runner = Runner(
                 agent=agent,
@@ -290,6 +365,12 @@ Tu réponds aux questions sur les stocks médicaux d'urgence
                         if event.content and event.content.parts:
                             response_text = event.content.parts[0].text
 
+            log_agent_decision(
+                "StockAlertBot",
+                "requete_stocks",
+                id_outbreak=self.outbreak.get("id_outbreak"),
+                metadata={"mcp": use_mcp, "preview": response_text[:200]},
+            )
             return response_text
 
         except Exception as e:
